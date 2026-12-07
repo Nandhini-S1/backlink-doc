@@ -224,6 +224,7 @@ def _render_slide_frame(
     draw.rectangle([0, H - 10, W, H], fill=div_color)
     draw.rectangle([0, H - 10, prog_w, H], fill=a_rgb)
 
+    img = img.resize((1280, 720), Image.Resampling.LANCZOS)
     return np.array(img)
 
 
@@ -239,9 +240,9 @@ def generate_video_from_ppt_data(
     accent_color: str = "#10B981",
     logo_path: Optional[Path] = None,
     image_paths: Optional[list[Path]] = None,
-    seconds_per_slide: int = 5,
+    seconds_per_slide: int = 3,
 ) -> Path:
-    """Render the 5-slide PPT structure into a 1920x1080 MP4 video."""
+    """Render the 5-slide PPT structure into a 1280x720 HD MP4 video."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     p_rgb = _hex_to_rgb(primary_color, (37, 99, 235))
     s_rgb = _hex_to_rgb(secondary_color, (15, 23, 42))
@@ -264,9 +265,9 @@ def generate_video_from_ppt_data(
         for idx in range(1, 6)
     ]
 
-    fps = 15
+    fps = 10
     hold_frames = max(1, seconds_per_slide) * fps
-    fade_frames = 9  # 0.6s smooth crossfade
+    fade_frames = 5  # 0.5s smooth crossfade
 
     with imageio.get_writer(str(output_path), fps=fps, codec="libx264", pixelformat="yuv420p") as writer:
         for idx, frame in enumerate(frames):
