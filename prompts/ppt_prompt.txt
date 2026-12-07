@@ -1,0 +1,146 @@
+# 5-Slide PowerPoint Content Generation Prompt
+
+Generate the content for a **5-slide PowerPoint presentation** strictly based on the APPROVED ARTICLE CONTENT below. Do NOT introduce unrelated information.
+
+## CONTEXT
+- Project Name: {{project_name}}
+- Website URL: {{website_url}}
+- Source Blog URL: {{blog_url}}
+- Primary Keyword: {{primary_keyword}}
+- Target Audience: {{target_audience}}
+- Brand Colours: {{brand_colours}}
+- Project CTA: {{cta_text}}
+
+## APPROVED ARTICLE CONTENT
+{{approved_article}}
+
+## STRICT SLIDE REQUIREMENTS
+- Generate exactly 5 slides.
+- Optimize all content for video readability.
+- Use short, crisp, engaging, and scannable phrases.
+- Avoid lengthy paragraphs and unnecessary explanations.
+- All text must be placed in editable PowerPoint shapes and text boxes.
+- Do NOT describe text to embed inside images.
+- Maintain the original meaning of the approved article.
+- Do not add external facts, assumptions, statistics, or unsupported claims.
+
+## SLIDE STRUCTURE
+
+**Slide 1 – Introduction**
+- Strong main title.
+- Short, engaging subtitle.
+
+**Slide 2 – Key Information**
+- Strong heading.
+- 3–4 concise information sections.
+- Each section must contain a short title and one-sentence explanation.
+
+**Slide 3 – Main Content / Process**
+- Strong heading.
+- 3–4 sequential step-by-step items.
+- Each item must contain a step number, title, and concise action.
+
+**Slide 4 – Benefits / Key Points**
+- Strong heading.
+- 3–5 benefit or takeaway cards.
+- Each card must contain a short title and description.
+
+**Slide 5 – Conclusion / CTA**
+- Strong closing headline.
+- Concise closing message.
+- Clear CTA using "{{cta_text}}".
+
+## RANDOM DESIGN & VISUAL LAYOUT REQUIREMENTS
+
+The PowerPoint generator must support 10 completely different design templates.
+
+- Randomly select one of the 10 templates every time a new PPT is generated.
+- Do not repeatedly use the same template or visual pattern.
+- Every new presentation must have a noticeably different overall appearance.
+- Randomize backgrounds, colour arrangements, typography, heading placements, text alignments, content structures, card styles, shapes, borders, and decorative elements.
+- Use different slide layouts within the selected theme instead of repeating an identical layout across all 5 slides.
+- Avoid repeating the same title-slide design, image placement, infographic arrangement, and content-card structure across presentations.
+- Maintain professional quality, readability, and visual consistency within each presentation.
+
+## LOGO, IMAGE & LINK REQUIREMENTS
+
+- Keep the original brand logo and its source link unchanged.
+- Use the correct project logo in every presentation.
+- Preserve the provided website URL and source blog URL.
+- Keep required image links and their original sources unchanged.
+- Select suitable images based on the approved article content.
+- Randomize image placement, sizing, cropping, and layout without changing the original image source.
+- Do not replace the brand logo with generated logos.
+- Do not modify, remove, or invent website links or image URLs.
+- Ensure all links remain functional.
+
+**IMPORTANT:** Logo, website links, source URLs, and approved image sources must remain consistent. However, their positioning, sizing, arrangement, and surrounding visual design can change.
+
+## CONTENT ACCURACY RULES
+
+- Use only information from the approved article.
+- Do not introduce unrelated information.
+- Avoid repeating identical points across slides.
+- Do not invent benefits, processes, or results.
+- Maintain a logical flow throughout the presentation.
+- Use simple, audience-friendly language.
+- Ensure all content is relevant to the primary keyword and target audience.
+
+## FINAL OUTPUT FORMAT
+
+Return a valid JSON object matching this exact schema:
+
+{
+  "slide_1": {
+    "title": "string",
+    "subtitle": "string"
+  },
+  "slide_2": {
+    "heading": "string",
+    "sections": [
+      {"title": "string", "description": "string"}
+    ]
+  },
+  "slide_3": {
+    "heading": "string",
+    "steps": [
+      {"step_number": 1, "title": "string", "description": "string"}
+    ]
+  },
+  "slide_4": {
+    "heading": "string",
+    "points": [
+      {"title": "string", "description": "string"}
+    ]
+  },
+  "slide_5": {
+    "heading": "string",
+    "closing_message": "string",
+    "cta_text": "string"
+  }
+}
+
+## FINAL VALIDATION
+1. Exactly 5 slides.
+2. Valid JSON only.
+3. All required fields populated.
+4. Content strictly based on the approved article.
+5. No repeated or unnecessary content.
+6. Correct brand identity, logo, and links.
+7. Randomly selected design template for every new PPT.
+8. No identical visual patterns across consecutive presentations.
+
+**MOST IMPORTANT:** Content structure can remain consistent, but the PowerPoint design must not remain the same. Every new generation must randomly produce a visibly different professional presentation while preserving the brand logo, original links, and content accuracy.
+
+
+## FINAL VALIDATION
+1. Exactly 5 slides.
+2. Valid JSON only.
+3. All required fields populated.
+4. Content strictly based on the approved article.
+5. No repeated or unnecessary content.
+6. Correct brand identity, logo, and links.
+7. Randomly selected design template for every new PPT.
+8. No identical visual patterns across consecutive presentations.
+
+**MOST IMPORTANT:** Content structure can remain consistent, but the PowerPoint design must not remain the same. Every new generation must randomly produce a visibly different professional presentation while preserving the brand logo, original links, and content accuracy.

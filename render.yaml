@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: backlink-studio-api
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEFAULT_STORAGE_PATH
+        value: /app/storage
+      - key: FIREBASE_ENABLED
+        value: "true"
+      - key: FIREBASE_PROJECT_ID
+        value: backlink-doc
+      - key: FIREBASE_STORAGE_BUCKET
+        value: backlink-doc.firebasestorage.app
+      - key: FRONTEND_ORIGIN
+        value: https://backlink-doc.web.app
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: FIREBASE_CREDENTIALS_PATH
+        sync: false

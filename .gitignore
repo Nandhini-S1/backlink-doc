@@ -1,0 +1,12 @@
+# Environment & Secrets
+.env
+secrets/
+*.db
+__pycache__/
+.pytest_cache/
+.venv/
+frontend/node_modules/
+frontend/dist/
+uploads/
+node_modules
+.firebase/

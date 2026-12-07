@@ -1,0 +1,29 @@
+Create {{image_count}} distinct, high-resolution, photorealistic or clean editorial illustration image prompts tailored to the approved article below.
+
+CONTEXT:
+- Project Name: {{project_name}}
+- Topic / Title: {{blog_title}}
+- Primary Keyword: {{primary_keyword}}
+- Target Audience: {{target_audience}}
+- Brand Colour Mood: {{brand_colours}}
+
+APPROVED ARTICLE SUMMARY:
+{{approved_article}}
+
+STRICT VISUAL RULES:
+- Each prompt must describe a single cohesive scene suitable for a blog article and presentation slide.
+- Use subtle accents inspired by the project's brand colours where natural.
+- STRICTLY NO text, NO words, NO letters, NO numbers, NO watermarks, NO logos, NO UI screenshots, NO collages.
+- Realistic photography or clean modern editorial illustration style.
+
+Return a valid JSON object:
+{
+  "image_prompts": [
+    {
+      "index": 1,
+      "alt_text": "Concise descriptive alt text for the article",
+      "caption_topic": "Short topic label",
+      "prompt": "Detailed visual prompt with no text, no logos, no watermarks"
+    }
+  ]
+}

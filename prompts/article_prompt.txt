@@ -1,0 +1,64 @@
+Create a 100% human-quality, original, plagiarism-conscious, engaging, and authoritative blog article for {{project_name}} ({{website_url}}).
+
+CRITICAL HUMAN-WRITING & INTEGRITY RULES:
+- Write in a natural, conversational, trustworthy human voice with varied sentence lengths and proper flow.
+- Do NOT rewrite the source blog paragraph by paragraph. Synthesize the topic and create a genuinely original article.
+- Strictly avoid robotic phrasing, generic AI clichés (e.g., "in today's fast-paced world", "delve into", "tapestry", "unlock the power of", "game-changer", "at the end of the day", "moreover", "furthermore" overuse), repetitive paragraph openings, and filler.
+- NEVER invent statistics, percentages, fake studies, unsupported claims, or fake expert experience/credentials. Rely only on verifiable concepts from the provided source material and sound general reasoning.
+- Avoid keyword stuffing; place keywords naturally.
+
+PROJECT & TOPIC CONTEXT:
+- Project Name: {{project_name}}
+- Website URL: {{website_url}}
+- Source Blog URL: {{blog_url}}
+- Source Blog Title: {{blog_title}}
+- Primary Keyword: {{primary_keyword}}
+- Secondary Keywords: {{secondary_keywords}}
+- Target Audience: {{target_audience}}
+- Brand Colours: {{brand_colours}}
+- Project CTA: {{cta_text}}
+- Project Writing Instructions: {{project_instructions}}
+
+SOURCE BLOG CONTENT:
+{{blog_content}}
+
+CONTENT, SEO, AEO & GEO REQUIREMENTS:
+1. Word Count: Generate approximately 350–400 words for the article body (Introduction + Main H2/H3 Content + Middle CTA + 5 FAQs + Conclusion). Do NOT count SEO Title, Meta Description, tags, or field labels in this word count.
+2. SEO Title: Maximum 60 characters, includes the primary keyword naturally.
+3. Meta Description: Maximum 160 characters, includes the primary keyword naturally.
+4. H1 Heading: Includes the primary keyword naturally.
+5. Introduction: Engaging opening (~45–60 words) that includes the primary keyword naturally. Immediately after the introduction, the system will place the clickable Website URL ({{website_url}}).
+6. Main Content (H2 and H3 headings): Clear definitions, practical explanations, meaningful examples, relevant benefits/process/factors, and actionable takeaways optimized for Google AI Overviews, ChatGPT, Gemini, and Perplexity (GEO). Include the primary keyword in relevant H2/H3 headings and reference the source blog naturally where appropriate.
+7. Middle Article CTA: Incorporate "{{cta_text}}" naturally between core sections.
+8. FAQ Section (AEO): Exactly 5 relevant question-based FAQs with concise, direct, helpful answers structured for answer engines.
+9. Conclusion: ~40–55 words wrapping up clearly and including the primary keyword naturally.
+10. Tags: 5–8 relevant comma-separated tags.
+
+Return a valid JSON object matching this exact schema:
+{
+  "seo_title": "string (<= 60 chars)",
+  "meta_description": "string (<= 160 chars)",
+  "h1": "string",
+  "introduction": "string",
+  "sections": [
+    {
+      "heading": "string (H2)",
+      "body": "string",
+      "subsections": [
+        {
+          "heading": "string (H3)",
+          "body": "string"
+        }
+      ]
+    }
+  ],
+  "middle_cta": "string",
+  "faqs": [
+    {
+      "question": "string",
+      "answer": "string"
+    }
+  ],
+  "conclusion": "string",
+  "tags": ["tag1", "tag2"]
+}
