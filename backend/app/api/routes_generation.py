@@ -478,18 +478,14 @@ def _execute_export_formats(
     if use_ai and any(f in formats_to_run for f in ("image", "ppt")):
         try:
             ai_provider = get_ai_provider(db)
-        except MissingAPIKeyError as exc:
-            # Mark AI-dependent requested formats as failed cleanly, still allow non-AI exports if any
-            if "image" in formats_to_run:
-                job.image_status = "failed"
-            if "ppt" in formats_to_run:
-                job.ppt_status = "failed"
-            job.error_message = str(exc)
+        except MissingAPIKeyError:
+            # Automatically fall back to offline image/PPT generation when no AI key is configured
+            ai_provider = None
 
     # 1. IMAGES (Always prefer actual images from the blog URL when available)
     if "image" in formats_to_run:
         src_images = _safe_json_loads(src.images_json, []) if src else []
-        if not use_ai or src_images:
+        if not use_ai or src_images or ai_provider is None:
             try:
                 job.image_status = "processing"
                 db.commit()
@@ -616,50 +612,45 @@ def _execute_export_formats(
 
     # 3. POWERPOINT PPTX (Generated from approved article content)
     if "ppt" in formats_to_run:
-        if use_ai and ai_provider is None:
-            job.ppt_status = "failed"
-            _upsert_document_record(db, job, "ppt", folder_set.ppt_file, "failed", "AI provider API key missing.")
-        else:
-            try:
-                job.ppt_status = "processing"
-                if not use_ai:
-                    ppt_structure = build_offline_ppt_structure(article, fallback_cta=project.cta_text)
-                else:
-                    assert ai_provider is not None
-                    ppt_tpl = resolve_prompt_template(
-                        db, "ppt", project_id=project.id, explicit_prompt_id=ppt_prompt_id
-                    )
-                    vars_map = build_prompt_variables(
-                        project,
-                        blog_url=job.blog_url,
-                        blog_title=job.blog_title,
-                        primary_keyword=job.primary_keyword,
-                        target_audience=job.target_audience,
-                        cta_text=project.cta_text,
-                        approved_article=article_to_plain_summary(article),
-                    )
-                    rendered_ppt_prompt = render_prompt_placeholders(ppt_tpl.content, vars_map)
-                    ppt_structure = generate_ppt_structure(ai_provider, rendered_ppt_prompt)
-                job.ppt_structure_json = json.dumps(ppt_structure)
-
-                out_pptx = build_presentation_pptx(
-                    ppt_structure,
-                    folder_set.ppt_file,
-                    project_name=project.name,
-                    website_url=job.website_url,
-                    blog_url=job.blog_url,
-                    primary_color=primary_color,
-                    secondary_color=secondary_color,
-                    accent_color=accent_color,
-                    logo_path=logo_path,
-                    image_paths=valid_image_paths,
+        try:
+            job.ppt_status = "processing"
+            if not use_ai or ai_provider is None:
+                ppt_structure = build_offline_ppt_structure(article, fallback_cta=project.cta_text)
+            else:
+                ppt_tpl = resolve_prompt_template(
+                    db, "ppt", project_id=project.id, explicit_prompt_id=ppt_prompt_id
                 )
-                _upsert_document_record(db, job, "ppt", out_pptx, "completed")
-                job.ppt_status = "completed"
-            except Exception as exc:
-                job.ppt_status = "failed"
-                _upsert_document_record(db, job, "ppt", folder_set.ppt_file, "failed", str(exc))
-                job.error_message = f"PPT generation failed: {exc}"
+                vars_map = build_prompt_variables(
+                    project,
+                    blog_url=job.blog_url,
+                    blog_title=job.blog_title,
+                    primary_keyword=job.primary_keyword,
+                    target_audience=job.target_audience,
+                    cta_text=project.cta_text,
+                    approved_article=article_to_plain_summary(article),
+                )
+                rendered_ppt_prompt = render_prompt_placeholders(ppt_tpl.content, vars_map)
+                ppt_structure = generate_ppt_structure(ai_provider, rendered_ppt_prompt)
+            job.ppt_structure_json = json.dumps(ppt_structure)
+
+            out_pptx = build_presentation_pptx(
+                ppt_structure,
+                folder_set.ppt_file,
+                project_name=project.name,
+                website_url=job.website_url,
+                blog_url=job.blog_url,
+                primary_color=primary_color,
+                secondary_color=secondary_color,
+                accent_color=accent_color,
+                logo_path=logo_path,
+                image_paths=valid_image_paths,
+            )
+            _upsert_document_record(db, job, "ppt", out_pptx, "completed")
+            job.ppt_status = "completed"
+        except Exception as exc:
+            job.ppt_status = "failed"
+            _upsert_document_record(db, job, "ppt", folder_set.ppt_file, "failed", str(exc))
+            job.error_message = f"PPT generation failed: {exc}"
         db.commit()
 
     # 4. PDF (Direct conversion of the exact approved article — NO separate AI prompt)
