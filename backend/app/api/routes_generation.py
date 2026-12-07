@@ -306,7 +306,7 @@ def create_article_draft(payload: StartArticleDraftRequest, db: Session = Depend
                 fallback_keyword=primary_kw,
                 fallback_cta=project.cta_text,
             )
-        except MissingAPIKeyError:
+        except (MissingAPIKeyError, AIProviderError):
             src_headings = _safe_json_loads(src.headings_json, [])
             article = build_offline_article_draft(
                 project_name=project.name,
@@ -318,8 +318,6 @@ def create_article_draft(payload: StartArticleDraftRequest, db: Session = Depend
                 target_audience=target_audience,
                 cta_text=project.cta_text,
             )
-        except AIProviderError as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     quality = evaluate_article_quality(
         article,

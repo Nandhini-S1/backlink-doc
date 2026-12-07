@@ -13,8 +13,10 @@ import type {
   StructuredArticle,
 } from '../types'
 
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: API_BASE_URL,
   timeout: 180000,
 })
 
@@ -135,8 +137,8 @@ export const openFolder = async (path: string) =>
 export const openFile = async (path: string) =>
   (await api.post<{ message: string }>('/storage/open-file', { path })).data
 
-export const getDocumentDownloadUrl = (docId: number) => `/api/generation/documents/${docId}/download`
-export const getImageDownloadUrl = (imageId: number) => `/api/generation/images/${imageId}/download`
+export const getDocumentDownloadUrl = (docId: number) => `${API_BASE_URL}/generation/documents/${docId}/download`
+export const getImageDownloadUrl = (imageId: number) => `${API_BASE_URL}/generation/images/${imageId}/download`
 
 // Firebase
 export const getFirebaseStatus = async () => (await api.get<FirebaseStatus>('/firebase/status')).data
