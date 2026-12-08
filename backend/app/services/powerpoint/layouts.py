@@ -156,7 +156,7 @@ def add_slide_chrome(
     elif style == "tech_grid":
         bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(0.90))
         bar.fill.solid()
-        bar.fill.fore_color.rgb = RGBColor(15, 23, 42)
+        bar.fill.fore_color.rgb = tpl["card_border"]
         bar.line.fill.background()
     else:
         strip = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(0.12))
