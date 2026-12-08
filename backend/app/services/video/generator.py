@@ -224,7 +224,7 @@ def _render_slide_frame(
     draw.rectangle([0, H - 10, W, H], fill=div_color)
     draw.rectangle([0, H - 10, prog_w, H], fill=a_rgb)
 
-    img = img.resize((1280, 720), Image.Resampling.LANCZOS)
+    img = img.resize((960, 540), Image.Resampling.LANCZOS)
     return np.array(img)
 
 
@@ -265,11 +265,17 @@ def generate_video_from_ppt_data(
         for idx in range(1, 6)
     ]
 
-    fps = 10
+    fps = 8
     hold_frames = max(1, seconds_per_slide) * fps
-    fade_frames = 5  # 0.5s smooth crossfade
+    fade_frames = 4  # 0.5s smooth crossfade
 
-    with imageio.get_writer(str(output_path), fps=fps, codec="libx264", pixelformat="yuv420p") as writer:
+    with imageio.get_writer(
+        str(output_path),
+        fps=fps,
+        codec="libx264",
+        pixelformat="yuv420p",
+        ffmpeg_params=["-preset", "ultrafast", "-threads", "1", "-tune", "zerolatency"],
+    ) as writer:
         for idx, frame in enumerate(frames):
             for _ in range(hold_frames):
                 writer.append_data(frame)
