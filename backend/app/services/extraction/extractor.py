@@ -230,16 +230,20 @@ def parse_blog_html(html: str, source_url: str) -> dict[str, Any]:
             seen_imgs.add(full_src)
             images.append({"url": full_src, "alt": alt_text.strip()})
 
-    for img in main_container.find_all("img"):
-        srcset_best = _pick_best_srcset_url(str(img.get("srcset") or img.get("data-srcset") or ""))
-        candidate = (
-            img.get("data-src")
-            or img.get("data-lazy-src")
-            or srcset_best
-            or img.get("src")
-            or ""
-        )
-        _add_image_candidate(str(candidate), str(img.get("alt") or ""))
+    for container in (main_container, soup):
+        for img in container.find_all("img"):
+            srcset_best = _pick_best_srcset_url(str(img.get("srcset") or img.get("data-srcset") or ""))
+            candidate = (
+                img.get("data-src")
+                or img.get("data-lazy-src")
+                or img.get("data-original")
+                or srcset_best
+                or img.get("src")
+                or ""
+            )
+            _add_image_candidate(str(candidate), str(img.get("alt") or ""))
+            if len(images) >= 8:
+                break
         if len(images) >= 8:
             break
 

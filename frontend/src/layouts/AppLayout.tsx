@@ -13,6 +13,7 @@ import {
   Wand2,
 } from 'lucide-react'
 import { useApp } from '../context/appContextInstance'
+import { resolveAssetUrl } from '../services/api'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -103,7 +104,7 @@ export const AppLayout: React.FC = () => {
             <div className="flex items-center gap-2.5">
               {selectedProject?.branding.logo_url && (
                 <img
-                  src={selectedProject.branding.logo_url}
+                  src={resolveAssetUrl(selectedProject.branding.logo_url)}
                   alt={selectedProject.name}
                   className="h-7 w-auto rounded border border-slate-200 dark:border-slate-700 bg-white px-1 object-contain"
                 />

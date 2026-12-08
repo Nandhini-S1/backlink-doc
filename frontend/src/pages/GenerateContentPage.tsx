@@ -31,6 +31,7 @@ import {
   listPrompts,
   openFile,
   openFolder,
+  resolveAssetUrl,
   retryGenerationFormats,
   runQualityCheck,
   uploadProjectLogo,
@@ -454,7 +455,7 @@ export const GenerateContentPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 {selectedProject?.branding.logo_url && (
                   <img
-                    src={selectedProject.branding.logo_url}
+                    src={resolveAssetUrl(selectedProject.branding.logo_url)}
                     alt={selectedProject.name}
                     className="h-9 w-20 rounded border border-slate-200 dark:border-slate-700 bg-white p-0.5 object-contain"
                   />
@@ -1181,7 +1182,7 @@ export const GenerateContentPage: React.FC = () => {
                         title={`Open ${job.blog_url}`}
                         className="block"
                       >
-                        <img src={im.preview_url} alt={im.alt_text} className="w-full h-48 object-contain bg-white hover:opacity-90 transition" />
+                        <img src={resolveAssetUrl(im.preview_url)} alt={im.alt_text} className="w-full h-48 object-contain bg-white hover:opacity-90 transition" />
                       </a>
                     ) : (
                       <div className="h-44 flex items-center justify-center text-xs text-rose-500 p-4 text-center">

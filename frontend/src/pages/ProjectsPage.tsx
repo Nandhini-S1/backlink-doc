@@ -5,6 +5,7 @@ import {
   createProject,
   deleteProject,
   extractErrorMessage,
+  resolveAssetUrl,
   updateProject,
   uploadProjectLogo,
 } from '../services/api'
@@ -136,7 +137,7 @@ export const ProjectsPage: React.FC = () => {
                 <div className="flex items-center gap-3 min-w-0">
                   {p.branding.logo_url ? (
                     <img
-                      src={`${p.branding.logo_url}?v=${encodeURIComponent(p.updated_at)}`}
+                      src={`${resolveAssetUrl(p.branding.logo_url)}?v=${encodeURIComponent(p.updated_at)}`}
                       alt={p.name}
                       className="h-11 w-24 rounded-lg border border-slate-200 dark:border-slate-700 bg-white p-1 object-contain shrink-0"
                     />

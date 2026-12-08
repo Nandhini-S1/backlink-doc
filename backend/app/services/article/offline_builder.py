@@ -280,6 +280,38 @@ def prepare_offline_images(
     results: list[dict[str, Any]] = []
 
     candidate_urls = [str(item.get("url", "")).strip() for item in source_image_urls if item.get("url")]
+
+    # If blog source didn't yield enough images (e.g. manual entry or sparse page), extract from website_url / blog_url
+    if len(candidate_urls) < image_count:
+        from bs4 import BeautifulSoup
+
+        for fallback_page in [u for u in (blog_url, website_url) if u and u.startswith("http")]:
+            if len(candidate_urls) >= image_count * 2:
+                break
+            try:
+                safe_page = validate_external_url(fallback_page, resolve_dns=True)
+                with httpx.Client(timeout=12.0, follow_redirects=True, http2=False) as client:
+                    resp = client.get(safe_page, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36"})
+                if resp.status_code == 200 and "html" in resp.headers.get("content-type", "").lower():
+                    soup = BeautifulSoup(resp.text, "lxml")
+                    for m_prop in ("og:image", "twitter:image"):
+                        mt = soup.find("meta", property=m_prop) or soup.find("meta", attrs={"name": m_prop})
+                        if mt and mt.get("content"):
+                            u = urljoin(safe_page, str(mt["content"]).strip())
+                            if u not in candidate_urls:
+                                candidate_urls.append(u)
+                    for img_tag in soup.find_all("img"):
+                        raw_src = str(img_tag.get("data-src") or img_tag.get("data-lazy-src") or img_tag.get("data-original") or img_tag.get("src") or "").strip()
+                        if not raw_src or raw_src.startswith("data:"):
+                            continue
+                        u = urljoin(safe_page, raw_src)
+                        if any(skip in u.lower() for skip in ("icon", "sprite", "pixel", "avatar", "logo", "1x1")):
+                            continue
+                        if u not in candidate_urls:
+                            candidate_urls.append(u)
+            except Exception:
+                continue
+
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "

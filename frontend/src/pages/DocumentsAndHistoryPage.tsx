@@ -20,6 +20,7 @@ import {
   listGenerationJobs,
   openFile,
   openFolder,
+  resolveAssetUrl,
   retryGenerationFormats,
 } from '../services/api'
 import type { GenerationJob } from '../types'
@@ -355,7 +356,7 @@ export const DocumentsAndHistoryPage: React.FC<Props> = ({ mode }) => {
                         className="block"
                       >
                         <img
-                          src={im.preview_url}
+                          src={resolveAssetUrl(im.preview_url)}
                           alt={im.alt_text}
                           className="h-28 w-full object-cover hover:opacity-90 transition"
                         />
