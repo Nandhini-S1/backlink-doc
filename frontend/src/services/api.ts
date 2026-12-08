@@ -146,6 +146,22 @@ export const openFile = async (path: string) =>
 
 export const getDocumentDownloadUrl = (docId: number) => `${API_BASE_URL}/generation/documents/${docId}/download`
 export const getImageDownloadUrl = (imageId: number) => `${API_BASE_URL}/generation/images/${imageId}/download`
+export const getJobDownloadAllUrl = (jobId: number) => `${API_BASE_URL}/generation/jobs/${jobId}/download-all`
+
+export const downloadFileFromUrl = async (url: string, fallbackFilename: string): Promise<void> => {
+  const resp = await axios.get<Blob>(url, { responseType: 'blob', timeout: 180000 })
+  const disposition = String(resp.headers['content-disposition'] || '')
+  const match = disposition.match(/filename="?([^"]+)"?/i)
+  const filename = match?.[1] || fallbackFilename
+  const blobUrl = URL.createObjectURL(resp.data)
+  const link = document.createElement('a')
+  link.href = blobUrl
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000)
+}
 
 // Firebase
 export const getFirebaseStatus = async () => (await api.get<FirebaseStatus>('/firebase/status')).data

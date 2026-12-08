@@ -22,12 +22,14 @@ import { useApp } from '../context/appContextInstance'
 import {
   approveAndExport,
   createManualBlog,
+  downloadFileFromUrl,
   extractBlog,
   extractErrorMessage,
   generateArticleDraft,
   getDocumentDownloadUrl,
   getGenerationJob,
   getImageDownloadUrl,
+  getJobDownloadAllUrl,
   listPrompts,
   openFile,
   openFolder,
@@ -1110,8 +1112,16 @@ export const GenerateContentPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Open Folder Buttons */}
+          {/* Download All & Open Folder Buttons */}
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => downloadFileFromUrl(getJobDownloadAllUrl(job.id), `${selectedProject?.folder_slug || 'Backlink'}_Documents.zip`).catch((err) => setError(extractErrorMessage(err)))}
+              className="btn-primary text-xs"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download All Documents (ZIP)</span>
+            </button>
             {[
               { label: 'Open Project Folder', path: `${job.output_base_folder}\\${selectedProject?.folder_slug || ''}` },
               { label: 'Open Date Folder', path: job.output_date_folder },
@@ -1145,14 +1155,14 @@ export const GenerateContentPage: React.FC = () => {
                   </div>
                   {doc.status === 'completed' && (
                     <div className="flex items-center gap-2 shrink-0">
-                      <a
-                        href={getDocumentDownloadUrl(doc.id)}
-                        download={doc.file_name}
+                      <button
+                        type="button"
+                        onClick={() => downloadFileFromUrl(getDocumentDownloadUrl(doc.id), doc.file_name).catch((err) => setError(extractErrorMessage(err)))}
                         className="btn-primary !px-3 !py-1.5 text-xs"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Download</span>
-                      </a>
+                        <span>Download Document</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleOpenFile(doc.file_path)}

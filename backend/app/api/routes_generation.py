@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import io
 import json
 import shutil
+import tempfile
+import zipfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from backend.app.core.security import SecurityValidationError, ensure_path_within_roots, validate_external_url
@@ -464,7 +467,12 @@ def _execute_export_formats(
         try:
             folder_set = prepare_generation_folders(base_storage, project.name)
         except StorageUnavailableError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            # Production cloud fallback if a local drive path (e.g. D:\) is unavailable
+            fallback_storage = str(Path(tempfile.gettempdir()) / "Backlink_Content")
+            try:
+                folder_set = prepare_generation_folders(fallback_storage, project.name)
+            except StorageUnavailableError:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
         job.output_base_folder = str(folder_set.base_folder)
         job.output_date_folder = str(folder_set.run_folder)
 
@@ -944,4 +952,53 @@ def download_generated_image(image_id: int, db: Session = Depends(get_db)) -> Fi
         path=str(resolved),
         filename=img.file_name,
         media_type="application/octet-stream",
+    )
+
+
+@router.get("/generation/jobs/{job_id}/download-all")
+def download_all_job_files(job_id: int, db: Session = Depends(get_db)) -> StreamingResponse:
+    """Package all completed documents and images for a generation job into a single ZIP download."""
+    job = db.query(GenerationJob).filter(GenerationJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Generation job not found.")
+
+    buf = io.BytesIO()
+    added = 0
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for doc in job.documents:
+            if doc.status == "completed" and doc.file_path:
+                try:
+                    resolved = _resolve_job_download_path(db, job, doc.file_path)
+                    if resolved.exists() and resolved.is_file():
+                        zf.write(resolved, arcname=f"{doc.doc_type.upper()}/{doc.file_name}")
+                        added += 1
+                except SecurityValidationError:
+                    continue
+        for im in job.images:
+            if im.status == "completed" and im.file_path:
+                try:
+                    resolved = _resolve_job_download_path(db, job, im.file_path)
+                    if resolved.exists() and resolved.is_file():
+                        zf.write(resolved, arcname=f"Images/{im.file_name}")
+                        added += 1
+                except SecurityValidationError:
+                    continue
+        if job.output_date_folder:
+            for extra_name in ("image_links.txt", "image_links.html"):
+                extra_path = Path(job.output_date_folder) / "Images" / extra_name
+                if extra_path.exists() and extra_path.is_file():
+                    zf.write(extra_path, arcname=f"Images/{extra_name}")
+                    added += 1
+
+    if added == 0:
+        raise HTTPException(status_code=404, detail="No generated files are available to download for this job.")
+
+    buf.seek(0)
+    proj_name = job.project.name if job.project else "Backlink"
+    slug = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in proj_name)
+    zip_name = f"{slug}_Documents.zip"
+    return StreamingResponse(
+        buf,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{zip_name}"'},
     )

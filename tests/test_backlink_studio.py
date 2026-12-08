@@ -655,3 +655,20 @@ def test_offline_generation_without_ai(client):
     images_links_txt = Path(exported["output_date_folder"]) / "Images" / "image_links.txt"
     assert images_links_txt.exists()
     assert "Image_01.png" in images_links_txt.read_text(encoding="utf-8")
+
+    # Verify individual document download and Download All (ZIP) endpoint
+    article_doc = next(d for d in exported["documents"] if d["doc_type"] == "article")
+    dl_resp = tc.get(f"/api/generation/documents/{article_doc['id']}/download")
+    assert dl_resp.status_code == 200
+    assert len(dl_resp.content) > 1024
+
+    zip_resp = tc.get(f"/api/generation/jobs/{job_id}/download-all")
+    assert zip_resp.status_code == 200
+    import io, zipfile
+    with zipfile.ZipFile(io.BytesIO(zip_resp.content), "r") as zf:
+        names = zf.namelist()
+        assert any(n.startswith("ARTICLE/") and n.endswith(".docx") for n in names)
+        assert any(n.startswith("PPT/") and n.endswith(".pptx") for n in names)
+        assert any(n.startswith("PDF/") and n.endswith(".pdf") for n in names)
+        assert any(n.startswith("VIDEO/") and n.endswith(".mp4") for n in names)
+        assert any(n.startswith("Images/") and n.endswith(".png") for n in names)
