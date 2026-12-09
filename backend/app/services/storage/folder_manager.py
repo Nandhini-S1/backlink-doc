@@ -110,10 +110,18 @@ def _folder_has_existing_generation(run_root: Path) -> bool:
     return False
 
 
+def build_short_title_slug(title: str, fallback: str = "Document", max_words: int = 5, max_len: int = 40) -> str:
+    """Build a short, filesystem-safe filename prefix from the document title."""
+    words = [w for w in (title or "").strip().split() if w]
+    short_raw = " ".join(words[:max_words])[:max_len].strip()
+    return sanitize_folder_segment(short_raw, fallback=fallback)
+
+
 def prepare_generation_folders(
     base_storage_path: str,
     project_name: str,
     target_date: Optional[date] = None,
+    doc_title: str = "",
 ) -> GenerationFolderSet:
     """Create project-wise and date-wise folder hierarchy without overwriting existing outputs."""
     status = check_storage_availability(base_storage_path)
@@ -122,6 +130,7 @@ def prepare_generation_folders(
 
     base_folder = Path(base_storage_path).resolve()
     project_slug = sanitize_folder_segment(project_name, fallback="Project")
+    file_slug = build_short_title_slug(doc_title, fallback=project_slug) if (doc_title or "").strip() else project_slug
     date_str = (target_date or datetime.now().date()).strftime("%d-%m-%Y")
 
     project_folder = base_folder / project_slug
@@ -163,10 +172,10 @@ def prepare_generation_folders(
         video_dir=video_dir,
         source_dir=source_dir,
         metadata_dir=metadata_dir,
-        article_file=article_dir / f"{project_slug}_Article.docx",
-        ppt_file=ppt_dir / f"{project_slug}_Presentation.pptx",
-        pdf_file=pdf_dir / f"{project_slug}_Article.pdf",
-        video_file=video_dir / f"{project_slug}_Video.mp4",
+        article_file=article_dir / f"{file_slug}_Article.docx",
+        ppt_file=ppt_dir / f"{file_slug}_Presentation.pptx",
+        pdf_file=pdf_dir / f"{file_slug}_Article.pdf",
+        video_file=video_dir / f"{file_slug}_Video.mp4",
         source_file=source_dir / "blog_content.txt",
         metadata_file=metadata_dir / "generation_metadata.json",
     )

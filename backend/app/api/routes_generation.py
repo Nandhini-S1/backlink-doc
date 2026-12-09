@@ -61,6 +61,7 @@ from backend.app.services.video.generator import (
 )
 from backend.app.services.storage.folder_manager import (
     StorageUnavailableError,
+    build_short_title_slug,
     prepare_generation_folders,
     save_source_and_metadata,
 )
@@ -427,13 +428,14 @@ def _execute_export_formats(
     article_dict = _safe_json_loads(job.approved_article_json, {})
     article = StructuredArticle(**article_dict)
 
+    short_title = (article.seo_title or article.h1 or job.blog_title or project.name).strip()
     # Prepare folders if not yet assigned
     if job.output_date_folder and Path(job.output_date_folder).exists():
         run_root = Path(job.output_date_folder)
         from backend.app.core.security import sanitize_folder_segment
         from backend.app.services.storage.folder_manager import GenerationFolderSet
 
-        slug = sanitize_folder_segment(project.name, fallback="Project")
+        slug = build_short_title_slug(short_title, fallback=sanitize_folder_segment(project.name, fallback="Project"))
         folder_set = GenerationFolderSet(
             base_folder=Path(job.output_base_folder or base_storage),
             project_folder=run_root.parent if run_root.name.startswith("Generation_") else run_root.parent,
@@ -465,12 +467,12 @@ def _execute_export_formats(
             d.mkdir(parents=True, exist_ok=True)
     else:
         try:
-            folder_set = prepare_generation_folders(base_storage, project.name)
+            folder_set = prepare_generation_folders(base_storage, project.name, doc_title=short_title)
         except StorageUnavailableError as exc:
             # Production cloud fallback if a local drive path (e.g. D:\) is unavailable
             fallback_storage = str(Path(tempfile.gettempdir()) / "Backlink_Content")
             try:
-                folder_set = prepare_generation_folders(fallback_storage, project.name)
+                folder_set = prepare_generation_folders(fallback_storage, project.name, doc_title=short_title)
             except StorageUnavailableError:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         job.output_base_folder = str(folder_set.base_folder)
@@ -994,8 +996,8 @@ def download_all_job_files(job_id: int, db: Session = Depends(get_db)) -> Stream
         raise HTTPException(status_code=404, detail="No generated files are available to download for this job.")
 
     buf.seek(0)
-    proj_name = job.project.name if job.project else "Backlink"
-    slug = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in proj_name)
+    title_for_zip = job.blog_title or (job.project.name if job.project else "Backlink")
+    slug = build_short_title_slug(title_for_zip, fallback="Backlink")
     zip_name = f"{slug}_Documents.zip"
     return StreamingResponse(
         buf,
