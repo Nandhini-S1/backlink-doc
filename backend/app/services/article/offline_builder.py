@@ -125,13 +125,26 @@ def build_offline_article_draft(
             )
         )
 
+    key_focus = ", ".join(s.heading for s in sections[:2]) or topic
+    base_closing = _first_sentences(paragraphs[-1], 35) if len(paragraphs) >= 2 else ""
     conclusion = (
-        _first_sentences(paragraphs[-1], 45)
-        if len(paragraphs) >= 2
-        else f"Applying these {kw} lessons consistently helps {audience} build lasting progress with {project_name}."
-    )
+        f"{base_closing} Understanding {key_focus.lower()} helps {audience} make informed, practical choices around {kw}. "
+        f"Start applying these steps steadily and connect with {project_name} whenever you need deeper guidance."
+    ).strip()
 
-    tags = list(dict.fromkeys([kw] + [k.strip() for k in secondary_keywords if k.strip()] + [project_name]))[:8]
+    extra_tag_candidates = [
+        kw,
+        *[k.strip() for k in secondary_keywords if k.strip()],
+        project_name,
+        *[h[:40] for h in clean_headings[:4]],
+        f"{kw} guide",
+        f"{kw} tips",
+        f"{kw} benefits",
+        f"{kw} best practices",
+        f"{kw} overview",
+        f"{project_name} {kw}",
+    ]
+    tags = list(dict.fromkeys([t.strip() for t in extra_tag_candidates if t and t.strip()]))[:12]
 
     article = StructuredArticle(
         seo_title=seo_title,

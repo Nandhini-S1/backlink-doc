@@ -98,7 +98,8 @@ def generate_structured_article(
         "'delve into', 'rich tapestry', 'game-changer', 'unlock the power', 'fast-paced world', "
         "'navigate the complexities', 'in conclusion', 'moreover', or 'furthermore'). "
         "Ensure the article body is at least 350 words (and well over 350 characters) of original, "
-        "trustworthy content without fabricating statistics or credentials, and return strict JSON."
+        "trustworthy content without fabricating statistics or credentials. Write a meaningful, takeaway-driven "
+        "conclusion summarizing the article's core value, include 10 to 12 relevant SEO tags (more than 8), and return strict JSON."
     )
     raw = ai_provider.generate_json(system_prompt=system_prompt, user_prompt=rendered_prompt, temperature=0.7)
     return _coerce_article(raw, fallback_keyword=fallback_keyword, fallback_cta=fallback_cta)

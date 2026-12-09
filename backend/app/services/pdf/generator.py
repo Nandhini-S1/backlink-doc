@@ -211,7 +211,12 @@ def generate_article_pdf(
     # 6. Introduction
     story.append(Paragraph(_body_with_contextual_links_html(article.introduction, ctx_links, used_inline_urls), body_style))
 
-    # 7. Subheadings (smaller than title: H2 = 13.5pt, H3 = 11pt) + Middle CTA
+    clean_internal = [
+        item for item in (internal_links or [])
+        if item.get("url") and item["url"].rstrip("/") not in {website_url.rstrip("/"), blog_url.rstrip("/")}
+    ][:4]
+
+    # 7. Subheadings (smaller than title: H2 = 16pt, H3 = 14pt) + Middle CTA + Inline Internal Links
     mid_idx = max(1, len(article.sections) // 2)
     for idx, sec in enumerate(article.sections):
         story.append(Paragraph(escape(sec.heading), h2_style))
@@ -221,6 +226,15 @@ def generate_article_pdf(
             story.append(Paragraph(escape(sub.heading), h3_style))
             if sub.body:
                 story.append(Paragraph(_body_with_contextual_links_html(sub.body, ctx_links, used_inline_urls), body_style))
+
+        if idx < len(clean_internal):
+            link_item = clean_internal[idx]
+            norm_u = link_item["url"].rstrip("/")
+            if norm_u not in used_inline_urls:
+                used_inline_urls.add(norm_u)
+                u = escape(link_item["url"])
+                lbl = escape(link_item.get("text") or link_item["url"])
+                story.append(Paragraph(f'<b>Related Reading:</b> <a href="{u}" color="#000000"><u>{lbl}</u></a>', body_style))
 
         if idx + 1 == mid_idx and article.middle_cta:
             story.append(Paragraph(_cta_html(article.middle_cta, website_url), body_style))
@@ -240,19 +254,7 @@ def generate_article_pdf(
     story.append(Paragraph("Conclusion", h2_style))
     story.append(Paragraph(escape(article.conclusion), body_style))
 
-    # 10. Related Internal Links
-    clean_internal = [
-        item for item in (internal_links or [])
-        if item.get("url") and item["url"].rstrip("/") not in {website_url.rstrip("/"), blog_url.rstrip("/")}
-    ][:4]
-    if clean_internal:
-        story.append(Paragraph("Related Links", h2_style))
-        for link_item in clean_internal:
-            u = escape(link_item["url"])
-            lbl = escape(link_item.get("text") or link_item["url"])
-            story.append(Paragraph(f'<a href="{u}" color="#000000"><u>{lbl}</u></a>', body_style))
-
-    # 11. Tags & Ending Blog URL
+    # 10. Tags & Ending Blog URL (internal links are placed inline between related sections above)
     story.append(Paragraph(f'<b>Tags:</b> {escape(", ".join(article.tags))}', body_style))
     story.append(Paragraph(f'<b>Website:</b> <a href="{safe_blog}" color="#000000"><u>{safe_blog}</u></a>', body_style))
 

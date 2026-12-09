@@ -255,7 +255,13 @@ def generate_article_docx(
     intro_p.paragraph_format.space_after = Pt(14)
     _add_paragraph_with_contextual_links(intro_p, article.introduction, ctx_links, used_inline_urls)
 
-    # 7. Subheadings (smaller than title: H2 = 14pt bold, H3 = 12pt bold) + Middle CTA
+    # Prepare clean internal links to weave in between related content sections
+    clean_internal = [
+        item for item in (internal_links or [])
+        if item.get("url") and item["url"].rstrip("/") not in {website_url.rstrip("/"), blog_url.rstrip("/")}
+    ][:4]
+
+    # 7. Subheadings (smaller than title: H2 = 14pt bold, H3 = 12pt bold) + Middle CTA + Inline Internal Links
     mid_idx = max(1, len(article.sections) // 2)
     for idx, sec in enumerate(article.sections):
         h2_p = doc.add_heading(level=2)
@@ -283,6 +289,24 @@ def generate_article_docx(
                 sp = doc.add_paragraph()
                 sp.paragraph_format.space_after = Pt(14)
                 _add_paragraph_with_contextual_links(sp, sub.body, ctx_links, used_inline_urls)
+
+        if idx < len(clean_internal):
+            link_item = clean_internal[idx]
+            norm_u = link_item["url"].rstrip("/")
+            if norm_u not in used_inline_urls:
+                used_inline_urls.add(norm_u)
+                lp = doc.add_paragraph()
+                lp.paragraph_format.space_after = Pt(12)
+                r_pre = lp.add_run("Related Reading: ")
+                r_pre.bold = True
+                r_pre.font.color.rgb = BLACK_RGB
+                add_hyperlink(
+                    lp,
+                    link_item["url"],
+                    link_item.get("text") or link_item["url"],
+                    color_rgb=BLACK_RGB,
+                    bold=False,
+                )
 
         if idx + 1 == mid_idx and article.middle_cta:
             cp = doc.add_paragraph()
@@ -323,30 +347,7 @@ def generate_article_docx(
     conc_body_r = conc_p.add_run(article.conclusion)
     conc_body_r.font.color.rgb = BLACK_RGB
 
-    # 10. Related Internal Links (real same-domain links extracted from the site)
-    clean_internal = [
-        item for item in (internal_links or [])
-        if item.get("url") and item["url"].rstrip("/") not in {website_url.rstrip("/"), blog_url.rstrip("/")}
-    ][:4]
-    if clean_internal:
-        rel_h2 = doc.add_heading(level=2)
-        rel_r = rel_h2.add_run("Related Links")
-        rel_r.font.size = Pt(18)
-        rel_r.font.bold = True
-        rel_r.font.color.rgb = BLACK_RGB
-
-        for link_item in clean_internal:
-            lp = doc.add_paragraph()
-            lp.paragraph_format.space_after = Pt(3)
-            add_hyperlink(
-                lp,
-                link_item["url"],
-                link_item.get("text") or link_item["url"],
-                color_rgb=BLACK_RGB,
-                bold=False,
-            )
-
-    # 11. Tags & Ending Blog URL
+    # 10. Tags & Ending Blog URL (internal links are placed inline between related sections above)
     p_tags = doc.add_paragraph()
     p_tags.paragraph_format.space_after = Pt(4)
     rt_lbl = p_tags.add_run("Tags: ")
