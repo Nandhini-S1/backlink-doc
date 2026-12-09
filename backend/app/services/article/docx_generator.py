@@ -200,8 +200,10 @@ def generate_article_docx(
 
     normal_style = doc.styles["Normal"]
     normal_style.font.name = "Calibri"
-    normal_style.font.size = Pt(11)
+    normal_style.font.size = Pt(11.5)
     normal_style.font.color.rgb = BLACK_RGB
+    normal_style.paragraph_format.line_spacing = 1.35
+    normal_style.paragraph_format.space_after = Pt(14)
 
     for heading_style_name in ("Heading 1", "Heading 2", "Heading 3"):
         if heading_style_name in doc.styles:
@@ -250,13 +252,15 @@ def generate_article_docx(
 
     # 6. Introduction
     intro_p = doc.add_paragraph()
-    intro_p.paragraph_format.space_after = Pt(6)
+    intro_p.paragraph_format.space_after = Pt(14)
     _add_paragraph_with_contextual_links(intro_p, article.introduction, ctx_links, used_inline_urls)
 
     # 7. Subheadings (smaller than title: H2 = 14pt bold, H3 = 12pt bold) + Middle CTA
     mid_idx = max(1, len(article.sections) // 2)
     for idx, sec in enumerate(article.sections):
         h2_p = doc.add_heading(level=2)
+        h2_p.paragraph_format.space_before = Pt(14)
+        h2_p.paragraph_format.space_after = Pt(8)
         h2_run = h2_p.add_run(sec.heading)
         h2_run.font.size = Pt(18)
         h2_run.font.bold = True
@@ -264,29 +268,33 @@ def generate_article_docx(
 
         if sec.body:
             p = doc.add_paragraph()
-            p.paragraph_format.space_after = Pt(6)
+            p.paragraph_format.space_after = Pt(14)
             _add_paragraph_with_contextual_links(p, sec.body, ctx_links, used_inline_urls)
 
         for sub in sec.subsections:
             h3_p = doc.add_heading(level=3)
+            h3_p.paragraph_format.space_before = Pt(12)
+            h3_p.paragraph_format.space_after = Pt(6)
             h3_run = h3_p.add_run(sub.heading)
             h3_run.font.size = Pt(18)
             h3_run.font.bold = True
             h3_run.font.color.rgb = BLACK_RGB
             if sub.body:
                 sp = doc.add_paragraph()
-                sp.paragraph_format.space_after = Pt(6)
+                sp.paragraph_format.space_after = Pt(14)
                 _add_paragraph_with_contextual_links(sp, sub.body, ctx_links, used_inline_urls)
 
         if idx + 1 == mid_idx and article.middle_cta:
             cp = doc.add_paragraph()
-            cp.paragraph_format.space_before = Pt(4)
-            cp.paragraph_format.space_after = Pt(6)
+            cp.paragraph_format.space_before = Pt(8)
+            cp.paragraph_format.space_after = Pt(14)
             _add_cta_with_internal_link(cp, article.middle_cta, website_url)
 
     # 8. FAQs (subheading smaller than title: 13pt)
     if article.faqs:
         faq_h2 = doc.add_heading(level=2)
+        faq_h2.paragraph_format.space_before = Pt(14)
+        faq_h2.paragraph_format.space_after = Pt(8)
         faq_r = faq_h2.add_run("FAQs")
         faq_r.font.size = Pt(18)
         faq_r.font.bold = True
@@ -294,7 +302,7 @@ def generate_article_docx(
 
         for faq in article.faqs:
             fp = doc.add_paragraph()
-            fp.paragraph_format.space_after = Pt(4)
+            fp.paragraph_format.space_after = Pt(12)
             qr = fp.add_run(f"Q: {faq.question} ")
             qr.bold = True
             qr.font.color.rgb = BLACK_RGB
@@ -303,13 +311,15 @@ def generate_article_docx(
 
     # 9. Conclusion (subheading 13pt)
     conc_h2 = doc.add_heading(level=2)
+    conc_h2.paragraph_format.space_before = Pt(14)
+    conc_h2.paragraph_format.space_after = Pt(8)
     conc_r = conc_h2.add_run("Conclusion")
     conc_r.font.size = Pt(18)
     conc_r.font.bold = True
     conc_r.font.color.rgb = BLACK_RGB
 
     conc_p = doc.add_paragraph()
-    conc_p.paragraph_format.space_after = Pt(6)
+    conc_p.paragraph_format.space_after = Pt(14)
     conc_body_r = conc_p.add_run(article.conclusion)
     conc_body_r.font.color.rgb = BLACK_RGB
 
