@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from pathlib import Path
 from typing import Any, Optional
 
@@ -66,6 +67,8 @@ def build_presentation_pptx(
 
     tpl = template_config or pick_random_template()
     valid_imgs = [p for p in (image_paths or []) if p.exists()]
+    if len(valid_imgs) > 1:
+        random.shuffle(valid_imgs)
 
     render_slide_1(
         prs.slides.add_slide(blank_layout),
@@ -116,6 +119,9 @@ def build_presentation_pptx(
         blog_url=blog_url,
         logo_path=logo_path,
     )
+
+    if len(prs.slides) != 5:
+        raise RuntimeError(f"Expected 5 slides, got {len(prs.slides)}.")
 
     prs.save(str(output_path))
     if not output_path.exists() or output_path.stat().st_size == 0:

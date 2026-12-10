@@ -27,7 +27,11 @@ from backend.app.services.firebase.firebase_service import (
     delete_project_from_firestore,
     sync_project_to_firestore,
 )
-from backend.app.services.powerpoint.templates import ensure_project_ppt_templates
+from backend.app.services.powerpoint.templates import (
+    ensure_project_ppt_templates,
+    list_all_design_patterns,
+    pattern_as_dashboard_item,
+)
 
 
 router = APIRouter(prefix="/api/projects", tags=["Projects"])
@@ -68,11 +72,12 @@ def list_projects(db: Session = Depends(get_db)) -> list[ProjectOut]:
 
 @router.get("/ppt-designs")
 def list_all_project_ppt_designs(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    """Return every project's 5 exclusive PPT templates, last-used design, and total PPTs generated."""
+    """Return all 10 dynamic PPT design patterns along with each project's last-used pattern and count."""
     projects = db.query(Project).order_by(Project.id.asc()).all()
+    patterns = list_all_design_patterns()
+    pat_map = {p["id"]: p["name"] for p in patterns}
     result: list[dict[str, Any]] = []
     for proj in projects:
-        templates = ensure_project_ppt_templates(db, proj)
         history_rows = (
             db.query(PptGenerationHistory)
             .filter(PptGenerationHistory.project_id == proj.id)
@@ -80,30 +85,17 @@ def list_all_project_ppt_designs(db: Session = Depends(get_db)) -> list[dict[str
             .all()
         )
         last_hist = history_rows[0] if history_rows else None
-        tpl_map = {t.template_id: t.template_name for t in templates}
         result.append(
             {
                 "project_id": proj.id,
                 "project_name": proj.name,
-                "total_assigned_templates": len(templates),
+                "total_assigned_templates": len(patterns),
                 "total_ppts_generated": len(history_rows),
                 "last_used_template_id": last_hist.template_id if last_hist else None,
-                "last_used_template_name": tpl_map.get(last_hist.template_id, "") if last_hist else None,
-                "templates": [
-                    {
-                        "template_id": t.template_id,
-                        "project_id": t.project_id,
-                        "template_name": t.template_name,
-                        "design_configuration": json.loads(t.design_configuration or "{}"),
-                        "layout_configuration": json.loads(t.layout_configuration or "{}"),
-                        "status": t.status,
-                        "created_at": t.created_at.isoformat() if t.created_at else "",
-                    }
-                    for t in templates
-                ],
+                "last_used_template_name": pat_map.get(last_hist.template_id, "") if last_hist else None,
+                "templates": [pattern_as_dashboard_item(p, proj.id) for p in patterns],
             }
         )
-    db.commit()
     return result
 
 

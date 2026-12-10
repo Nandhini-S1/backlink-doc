@@ -229,9 +229,9 @@ export const DashboardPage: React.FC = () => {
           <div className="card overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-semibold text-base">Project PPT Designs (5 Exclusive Templates per Project)</h3>
+                <h3 className="font-semibold text-base">Project PPT Designs (10 Dynamic Rotation Patterns)</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Each project owns 5 unique, non-shared PPT layouts. Random selection picks only from the selected project&apos;s pool.
+                  Every project rotates randomly across all 10 light-themed design patterns while avoiding consecutive repeats.
                 </p>
               </div>
               <select
@@ -254,7 +254,7 @@ export const DashboardPage: React.FC = () => {
                   <div className="font-semibold text-sm mt-0.5">{activeGroup.project_name}</div>
                 </div>
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                  <div className="text-slate-500">Total Assigned Templates</div>
+                  <div className="text-slate-500">Available Patterns</div>
                   <div className="font-semibold text-sm mt-0.5">{activeGroup.total_assigned_templates}</div>
                 </div>
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">

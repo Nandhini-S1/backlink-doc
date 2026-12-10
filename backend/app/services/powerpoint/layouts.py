@@ -138,11 +138,11 @@ def add_slide_chrome(
     left_margin = 0.6
 
     if style == "sidebar_accent" and not is_hero:
-        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(0.42), Inches(7.5))
+        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0.92), Inches(0.38), Inches(6.58))
         bar.fill.solid()
         bar.fill.fore_color.rgb = primary
         bar.line.fill.background()
-        left_margin = 0.72
+        left_margin = 0.65
     elif style == "geometric_bold":
         circ = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(11.4), Inches(-1.2), Inches(3.2), Inches(3.2))
         circ.fill.solid()
@@ -164,7 +164,8 @@ def add_slide_chrome(
         strip.fill.fore_color.rgb = primary
         strip.line.fill.background()
 
-    logo_x = Inches(left_margin)
+    # Fixed logo position & size across all 10 patterns
+    logo_x = Inches(0.6)
     if logo_path and logo_path.exists():
         pic_logo = slide.shapes.add_picture(str(logo_path), logo_x, Inches(0.18), height=Inches(0.58))
         if pic_logo.width > Inches(2.5):

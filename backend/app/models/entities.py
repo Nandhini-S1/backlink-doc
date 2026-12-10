@@ -297,9 +297,7 @@ class PptGenerationHistory(Base):
     project_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    template_id: Mapped[str] = mapped_column(
-        String(80), ForeignKey("project_ppt_templates.template_id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    template_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     job_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("generation_jobs.id", ondelete="SET NULL"), nullable=True, index=True
     )
