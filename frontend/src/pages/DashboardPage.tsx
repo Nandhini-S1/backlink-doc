@@ -10,13 +10,18 @@ import {
   FileType2,
   Sparkles,
   RefreshCw,
+  Eye,
+  X,
 } from 'lucide-react'
-import { extractErrorMessage, getDashboardStats, openFolder } from '../services/api'
-import type { DashboardStats } from '../types'
+import { extractErrorMessage, getDashboardStats, listProjectPptDesigns, openFolder } from '../services/api'
+import type { DashboardStats, ProjectPptDesignsGroup, ProjectPptTemplateItem } from '../types'
 import { StatusBadge } from '../components/StatusBadge'
 
 export const DashboardPage: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [pptDesigns, setPptDesigns] = useState<ProjectPptDesignsGroup[]>([])
+  const [selectedDesignProjId, setSelectedDesignProjId] = useState<number | null>(null)
+  const [previewTpl, setPreviewTpl] = useState<ProjectPptTemplateItem | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -25,8 +30,15 @@ export const DashboardPage: React.FC = () => {
     setLoading(true)
     setError('')
     try {
-      const data = await getDashboardStats()
+      const [data, designs] = await Promise.all([
+        getDashboardStats(),
+        listProjectPptDesigns().catch(() => [] as ProjectPptDesignsGroup[]),
+      ])
       setStats(data)
+      setPptDesigns(designs)
+      if (designs.length > 0 && !selectedDesignProjId) {
+        setSelectedDesignProjId(designs[0].project_id)
+      }
     } catch (err) {
       setError(extractErrorMessage(err))
     } finally {
@@ -209,6 +221,150 @@ export const DashboardPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Project PPT Designs Section */}
+      {pptDesigns.length > 0 && (() => {
+        const activeGroup = pptDesigns.find((g) => g.project_id === selectedDesignProjId) || pptDesigns[0]
+        return (
+          <div className="card overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold text-base">Project PPT Designs (5 Exclusive Templates per Project)</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Each project owns 5 unique, non-shared PPT layouts. Random selection picks only from the selected project&apos;s pool.
+                </p>
+              </div>
+              <select
+                value={activeGroup.project_id}
+                onChange={(e) => setSelectedDesignProjId(Number(e.target.value))}
+                className="input-field !w-auto text-xs font-medium"
+              >
+                {pptDesigns.map((g) => (
+                  <option key={g.project_id} value={g.project_id}>
+                    {g.project_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="text-slate-500">Project Name</div>
+                  <div className="font-semibold text-sm mt-0.5">{activeGroup.project_name}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="text-slate-500">Total Assigned Templates</div>
+                  <div className="font-semibold text-sm mt-0.5">{activeGroup.total_assigned_templates}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="text-slate-500">Total PPTs Generated</div>
+                  <div className="font-semibold text-sm mt-0.5">{activeGroup.total_ppts_generated}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="text-slate-500">Previously Used Design</div>
+                  <div className="font-semibold text-xs mt-0.5 truncate" title={activeGroup.last_used_template_name || 'None yet'}>
+                    {activeGroup.last_used_template_name || 'None yet'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {activeGroup.templates.map((tpl) => {
+                  const dc = tpl.design_configuration || {}
+                  const lc = tpl.layout_configuration || {}
+                  const isLast = activeGroup.last_used_template_id === tpl.template_id
+                  return (
+                    <div
+                      key={tpl.template_id}
+                      className={`rounded-xl border p-3 flex flex-col justify-between gap-3 ${
+                        isLast ? 'border-blue-500 ring-1 ring-blue-500/30' : 'border-slate-200 dark:border-slate-800'
+                      }`}
+                      style={{ backgroundColor: dc.bg_content || '#F8FAFC' }}
+                    >
+                      <div className="space-y-2">
+                        <div
+                          className="h-14 rounded-lg border p-2 flex flex-col justify-between"
+                          style={{
+                            backgroundColor: dc.bg_hero || '#EFF6FF',
+                            borderColor: dc.card_border || '#BFDBFE',
+                          }}
+                        >
+                          <div className="h-1.5 w-12 rounded" style={{ backgroundColor: dc.primary || '#2563EB' }} />
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold truncate" style={{ color: dc.text_hero || '#0F172A' }}>
+                              {lc.layout_style?.replace(/_/g, ' ')}
+                            </span>
+                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dc.accent || '#10B981' }} />
+                          </div>
+                        </div>
+                        <div className="text-xs font-semibold text-slate-900 line-clamp-2">{tpl.template_name}</div>
+                        <div className="text-[10px] font-mono text-slate-500 truncate">{tpl.template_id}</div>
+                        <div className="text-[10px] text-slate-600">
+                          Fonts: {dc.font_title} / {dc.font_body}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewTpl(tpl)}
+                        className="btn-secondary !py-1.5 !px-2.5 text-xs w-full justify-center"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Preview</span>
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* Design Preview Modal */}
+      {previewTpl && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-5 space-y-4 border border-slate-200 dark:border-slate-800 shadow-xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="font-semibold text-base">{previewTpl.template_name}</h4>
+                <div className="text-xs font-mono text-slate-500">{previewTpl.template_id}</div>
+              </div>
+              <button type="button" onClick={() => setPreviewTpl(null)} className="btn-secondary !p-1.5">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              {(['slide_1', 'slide_2', 'slide_3', 'slide_4', 'slide_5'] as const).map((sKey, idx) => {
+                const dc = previewTpl.design_configuration || {}
+                const lc = previewTpl.layout_configuration || {}
+                const isHero = idx === 0 || idx === 4
+                return (
+                  <div
+                    key={sKey}
+                    className="rounded-lg border p-2.5 h-28 flex flex-col justify-between"
+                    style={{
+                      backgroundColor: isHero ? dc.bg_hero : dc.bg_content,
+                      borderColor: dc.card_border || '#CBD5E1',
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold" style={{ color: dc.primary }}>
+                        SLIDE {idx + 1}
+                      </span>
+                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: dc.accent }} />
+                    </div>
+                    <div className="text-[11px] font-semibold text-slate-800 capitalize">
+                      {(lc[sKey] || '').replace(/_/g, ' ')}
+                    </div>
+                    <div className="h-1.5 w-full rounded" style={{ backgroundColor: dc.primary, opacity: 0.25 }} />
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -575,4 +575,10 @@ def init_db_and_seed(db: Session) -> None:
         if not existing_settings.firebase_storage_bucket and settings.firebase_storage_bucket:
             existing_settings.firebase_storage_bucket = settings.firebase_storage_bucket
 
+    # 4. Migrate / ensure 5 exclusive PPT templates for every existing project
+    from backend.app.services.powerpoint.templates import ensure_project_ppt_templates
+
+    for existing_proj in db.query(Project).order_by(Project.id.asc()).all():
+        ensure_project_ppt_templates(db, existing_proj)
+
     db.commit()

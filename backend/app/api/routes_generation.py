@@ -21,6 +21,7 @@ from backend.app.models.entities import (
     GeneratedDocument,
     GeneratedImage,
     GenerationJob,
+    PptGenerationHistory,
     Project,
 )
 from backend.app.schemas.schemas import (
@@ -50,6 +51,7 @@ from backend.app.services.firebase.firebase_service import sync_job_to_firebase
 from backend.app.services.image.generator import generate_and_save_images, generate_image_prompts
 from backend.app.services.pdf.generator import generate_article_pdf
 from backend.app.services.powerpoint.generator import build_presentation_pptx, generate_ppt_structure
+from backend.app.services.powerpoint.templates import select_project_ppt_template, template_row_to_render_dict
 from backend.app.services.prompts.prompt_service import (
     build_prompt_variables,
     render_prompt_placeholders,
@@ -643,6 +645,8 @@ def _execute_export_formats(
                 ppt_structure = generate_ppt_structure(ai_provider, rendered_ppt_prompt)
             job.ppt_structure_json = json.dumps(ppt_structure)
 
+            chosen_tpl = select_project_ppt_template(db, project)
+            tpl_render_cfg = template_row_to_render_dict(chosen_tpl)
             out_pptx = build_presentation_pptx(
                 ppt_structure,
                 folder_set.ppt_file,
@@ -654,6 +658,15 @@ def _execute_export_formats(
                 accent_color=accent_color,
                 logo_path=logo_path,
                 image_paths=valid_image_paths,
+                template_config=tpl_render_cfg,
+            )
+            db.add(
+                PptGenerationHistory(
+                    project_id=project.id,
+                    template_id=chosen_tpl.template_id,
+                    job_id=job.id,
+                    generated_file=str(out_pptx),
+                )
             )
             _upsert_document_record(db, job, "ppt", out_pptx, "completed")
             job.ppt_status = "completed"

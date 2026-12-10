@@ -208,3 +208,43 @@ export interface FirebaseStatus {
   credentials_configured: boolean
   client_email: string
 }
+
+export interface ProjectPptTemplateItem {
+  template_id: string
+  project_id: number
+  template_name: string
+  design_configuration: {
+    font_title?: string
+    font_body?: string
+    motif?: string
+    shape?: string
+    bg_hero?: string
+    bg_content?: string
+    card_bg?: string
+    card_border?: string
+    primary?: string
+    secondary?: string
+    accent?: string
+    text_hero?: string
+  }
+  layout_configuration: {
+    layout_style?: string
+    slide_1?: string
+    slide_2?: string
+    slide_3?: string
+    slide_4?: string
+    slide_5?: string
+  }
+  status: string
+  created_at: string
+}
+
+export interface ProjectPptDesignsGroup {
+  project_id: number
+  project_name: string
+  total_assigned_templates: number
+  total_ppts_generated: number
+  last_used_template_id: string | null
+  last_used_template_name: string | null
+  templates: ProjectPptTemplateItem[]
+}

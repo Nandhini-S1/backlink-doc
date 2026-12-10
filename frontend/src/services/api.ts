@@ -7,6 +7,7 @@ import type {
   FirebaseStatus,
   GenerationJob,
   Project,
+  ProjectPptDesignsGroup,
   PromptTemplate,
   QualityCheckResult,
   StorageCheckResult,
@@ -53,6 +54,7 @@ export const getDashboardStats = async () => (await api.get<DashboardStats>('/da
 
 // Projects
 export const listProjects = async () => (await api.get<Project[]>('/projects')).data
+export const listProjectPptDesigns = async () => (await api.get<ProjectPptDesignsGroup[]>('/projects/ppt-designs')).data
 export const createProject = async (payload: Record<string, string>) =>
   (await api.post<Project>('/projects', payload)).data
 export const updateProject = async (id: number, payload: Record<string, string>) =>

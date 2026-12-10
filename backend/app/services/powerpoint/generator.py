@@ -55,15 +55,16 @@ def build_presentation_pptx(
     accent_color: str = "#10B981",
     logo_path: Optional[Path] = None,
     image_paths: Optional[list[Path]] = None,
+    template_config: Optional[dict[str, Any]] = None,
 ) -> Path:
-    """Create a 5-slide, 16:9, fully editable, video-optimized PowerPoint (.pptx) deck using a random non-repeating template."""
+    """Create a 5-slide, 16:9, fully editable, video-optimized PowerPoint (.pptx) deck using the project's template."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank_layout = prs.slide_layouts[6]
 
-    tpl = pick_random_template()
+    tpl = template_config or pick_random_template()
     valid_imgs = [p for p in (image_paths or []) if p.exists()]
 
     render_slide_1(

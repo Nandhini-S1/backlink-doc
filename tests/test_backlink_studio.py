@@ -672,3 +672,78 @@ def test_offline_generation_without_ai(client):
         assert any(n.startswith("PDF/") and n.endswith(".pdf") for n in names)
         assert any(n.startswith("VIDEO/") and n.endswith(".mp4") for n in names)
         assert any(n.startswith("Images/") and n.endswith(".png") for n in names)
+
+
+def test_project_specific_ppt_templates(client):
+    tc, _ = client
+
+    # 1. Existing projects must each have exactly 5 exclusive templates with no shared IDs
+    designs_resp = tc.get("/api/projects/ppt-designs")
+    assert designs_resp.status_code == 200
+    groups = designs_resp.json()
+    assert len(groups) >= 2
+
+    all_template_ids: list[str] = []
+    for g in groups:
+        assert g["total_assigned_templates"] == 5
+        assert len(g["templates"]) == 5
+        layouts = {t["layout_configuration"]["layout_style"] for t in g["templates"]}
+        assert len(layouts) == 5
+        all_template_ids.extend(t["template_id"] for t in g["templates"])
+    assert len(all_template_ids) == len(set(all_template_ids))
+
+    # 2. Creating a new project automatically creates 5 new exclusive templates
+    new_proj = tc.post(
+        "/api/projects",
+        json={
+            "name": "Exclusive Test Brand",
+            "website_url": "https://exclusivetest.example.com",
+            "description": "Test brand",
+            "default_keywords": "exclusive, testing",
+            "target_audience": "developers",
+            "cta_text": "Learn more",
+        },
+    )
+    assert new_proj.status_code == 201
+    new_pid = new_proj.json()["id"]
+
+    groups_after = tc.get("/api/projects/ppt-designs").json()
+    new_group = next(g for g in groups_after if g["project_id"] == new_pid)
+    assert new_group["total_assigned_templates"] == 5
+    new_tpl_ids = {t["template_id"] for t in new_group["templates"]}
+    assert new_tpl_ids.isdisjoint(set(all_template_ids))
+
+    # 3. Consecutive PPT generations use only this project's templates and avoid immediate repeat
+    src = tc.post(
+        "/api/extraction/manual",
+        json={
+            "project_id": new_pid,
+            "blog_url": "https://exclusivetest.example.com/post",
+            "blog_title": "Exclusive Design Verification",
+            "blog_content": "Testing project-specific PPT templates ensures every presentation stays unique and well-structured.",
+            "primary_keyword": "exclusive design",
+        },
+    ).json()
+
+    used_ids: list[str] = []
+    for _ in range(2):
+        draft = tc.post(
+            "/api/generation/draft",
+            json={
+                "project_id": new_pid,
+                "blog_source_id": src["id"],
+                "primary_keyword": "exclusive design",
+                "selected_formats": ["ppt"],
+                "use_ai": False,
+            },
+        ).json()
+        exp = tc.post(
+            f"/api/generation/{draft['id']}/export",
+            json={"article": draft["approved_article"], "selected_formats": ["ppt"], "use_ai": False},
+        ).json()
+        assert exp["ppt_status"] == "completed"
+        g_now = next(g for g in tc.get("/api/projects/ppt-designs").json() if g["project_id"] == new_pid)
+        assert g_now["last_used_template_id"] in new_tpl_ids
+        used_ids.append(g_now["last_used_template_id"])
+
+    assert used_ids[0] != used_ids[1]

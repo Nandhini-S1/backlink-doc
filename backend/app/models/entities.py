@@ -273,3 +273,35 @@ class AIProviderSetting(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class ProjectPptTemplate(Base):
+    __tablename__ = "project_ppt_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    template_id: Mapped[str] = mapped_column(String(80), unique=True, nullable=False, index=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    template_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    design_configuration: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    layout_configuration: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+
+class PptGenerationHistory(Base):
+    __tablename__ = "ppt_generation_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    template_id: Mapped[str] = mapped_column(
+        String(80), ForeignKey("project_ppt_templates.template_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    job_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("generation_jobs.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    generated_file: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False, index=True)

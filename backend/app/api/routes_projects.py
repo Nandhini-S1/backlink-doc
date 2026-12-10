@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 import uuid
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from PIL import Image
@@ -19,12 +21,13 @@ from backend.app.core.security import (
 )
 from backend.app.database.seed import generate_default_logo
 from backend.app.database.session import get_db
-from backend.app.models.entities import Project, ProjectBranding
+from backend.app.models.entities import PptGenerationHistory, Project, ProjectBranding, ProjectPptTemplate
 from backend.app.schemas.schemas import ProjectBrandingOut, ProjectCreate, ProjectOut, ProjectUpdate
 from backend.app.services.firebase.firebase_service import (
     delete_project_from_firestore,
     sync_project_to_firestore,
 )
+from backend.app.services.powerpoint.templates import ensure_project_ppt_templates
 
 
 router = APIRouter(prefix="/api/projects", tags=["Projects"])
@@ -61,6 +64,47 @@ def serialize_project(project: Project) -> ProjectOut:
 def list_projects(db: Session = Depends(get_db)) -> list[ProjectOut]:
     projects = db.query(Project).order_by(Project.id.asc()).all()
     return [serialize_project(p) for p in projects]
+
+
+@router.get("/ppt-designs")
+def list_all_project_ppt_designs(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    """Return every project's 5 exclusive PPT templates, last-used design, and total PPTs generated."""
+    projects = db.query(Project).order_by(Project.id.asc()).all()
+    result: list[dict[str, Any]] = []
+    for proj in projects:
+        templates = ensure_project_ppt_templates(db, proj)
+        history_rows = (
+            db.query(PptGenerationHistory)
+            .filter(PptGenerationHistory.project_id == proj.id)
+            .order_by(PptGenerationHistory.id.desc())
+            .all()
+        )
+        last_hist = history_rows[0] if history_rows else None
+        tpl_map = {t.template_id: t.template_name for t in templates}
+        result.append(
+            {
+                "project_id": proj.id,
+                "project_name": proj.name,
+                "total_assigned_templates": len(templates),
+                "total_ppts_generated": len(history_rows),
+                "last_used_template_id": last_hist.template_id if last_hist else None,
+                "last_used_template_name": tpl_map.get(last_hist.template_id, "") if last_hist else None,
+                "templates": [
+                    {
+                        "template_id": t.template_id,
+                        "project_id": t.project_id,
+                        "template_name": t.template_name,
+                        "design_configuration": json.loads(t.design_configuration or "{}"),
+                        "layout_configuration": json.loads(t.layout_configuration or "{}"),
+                        "status": t.status,
+                        "created_at": t.created_at.isoformat() if t.created_at else "",
+                    }
+                    for t in templates
+                ],
+            }
+        )
+    db.commit()
+    return result
 
 
 @router.get("/{project_id}", response_model=ProjectOut)
@@ -109,6 +153,8 @@ def create_project(payload: ProjectCreate, db: Session = Depends(get_db)) -> Pro
         accent_color=a_color,
     )
     db.add(branding)
+    db.flush()
+    ensure_project_ppt_templates(db, project)
     db.commit()
     db.refresh(project)
     sync_project_to_firestore(db, project)
