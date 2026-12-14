@@ -485,6 +485,14 @@ def _execute_export_formats(
     secondary_color = branding.secondary_color if branding else "#0F172A"
     accent_color = branding.accent_color if branding else "#10B981"
     logo_path = Path(branding.logo_path) if branding and branding.logo_path else None
+    if branding and branding.logo_data_b64 and (not logo_path or not logo_path.exists()):
+        import base64
+        from backend.app.core.config import LOGOS_DIR
+
+        LOGOS_DIR.mkdir(parents=True, exist_ok=True)
+        restored = LOGOS_DIR / (logo_path.name if logo_path else f"project_{project.id}.png")
+        restored.write_bytes(base64.b64decode(branding.logo_data_b64))
+        logo_path = restored
 
     ai_provider = None
     if use_ai and any(f in formats_to_run for f in ("image", "ppt")):

@@ -472,6 +472,11 @@ def _ensure_sqlite_columns(db: Session) -> None:
         if "video_status" not in gj_cols:
             db.execute(text("ALTER TABLE generation_jobs ADD COLUMN video_status VARCHAR(32) NOT NULL DEFAULT 'skipped'"))
             db.commit()
+    if "project_brandings" in inspector.get_table_names():
+        pb_cols = {c["name"] for c in inspector.get_columns("project_brandings")}
+        if "logo_data_b64" not in pb_cols:
+            db.execute(text("ALTER TABLE project_brandings ADD COLUMN logo_data_b64 TEXT NOT NULL DEFAULT ''"))
+            db.commit()
 
 
 def init_db_and_seed(db: Session) -> None:

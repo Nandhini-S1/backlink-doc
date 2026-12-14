@@ -65,6 +65,7 @@ class ProjectBranding(Base):
         Integer, ForeignKey("projects.id", ondelete="CASCADE"), unique=True, nullable=False
     )
     logo_path: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    logo_data_b64: Mapped[str] = mapped_column(Text, default="", nullable=False)
     primary_color: Mapped[str] = mapped_column(String(16), default="#2563EB", nullable=False)
     secondary_color: Mapped[str] = mapped_column(String(16), default="#0F172A", nullable=False)
     accent_color: Mapped[str] = mapped_column(String(16), default="#10B981", nullable=False)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import uuid
 from io import BytesIO
@@ -40,6 +41,11 @@ router = APIRouter(prefix="/api/projects", tags=["Projects"])
 def serialize_project(project: Project) -> ProjectOut:
     branding = project.branding
     logo_path = branding.logo_path if branding else ""
+    if branding and branding.logo_data_b64 and (not logo_path or not Path(logo_path).exists()):
+        LOGOS_DIR.mkdir(parents=True, exist_ok=True)
+        restored = LOGOS_DIR / (Path(logo_path).name if logo_path else f"project_{project.id}.png")
+        restored.write_bytes(base64.b64decode(branding.logo_data_b64))
+        logo_path = str(restored)
     logo_filename = Path(logo_path).name if logo_path else ""
     logo_url = f"/api/logos/{logo_filename}" if logo_filename and Path(logo_path).exists() else ""
     return ProjectOut(
@@ -243,11 +249,13 @@ async def upload_project_logo(
         with Image.open(BytesIO(content)) as img2:
             if img2.mode not in ("RGB", "RGBA"):
                 img2 = img2.convert("RGBA")
+            img2.thumbnail((512, 512), Image.Resampling.LANCZOS)
             LOGOS_DIR.mkdir(parents=True, exist_ok=True)
             safe_slug = sanitize_folder_segment(project.name).lower()
             out_name = f"{safe_slug}_{uuid.uuid4().hex[:8]}.png"
             out_path = LOGOS_DIR / out_name
             img2.save(out_path, format="PNG")
+            logo_b64 = base64.b64encode(out_path.read_bytes()).decode("ascii")
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Uploaded file is not a valid image: {exc}") from exc
 
@@ -257,6 +265,7 @@ async def upload_project_logo(
         db.add(branding)
         db.flush()
     branding.logo_path = str(out_path)
+    branding.logo_data_b64 = logo_b64
     try:
         db.commit()
         db.refresh(project)
