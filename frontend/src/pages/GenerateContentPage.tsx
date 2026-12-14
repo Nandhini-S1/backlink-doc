@@ -70,6 +70,7 @@ export const GenerateContentPage: React.FC = () => {
 
   const [selectedFormats, setSelectedFormats] = useState<string[]>(['article', 'ppt', 'image', 'pdf', 'video'])
   const [videoSource, setVideoSource] = useState<'ppt' | 'youtube'>('ppt')
+  const [youtubeUrl, setYoutubeUrl] = useState('')
   const [prompts, setPrompts] = useState<PromptTemplate[]>([])
   const [articlePromptId, setArticlePromptId] = useState<string>('')
   const [pptPromptId, setPptPromptId] = useState<string>('')
@@ -254,6 +255,7 @@ export const GenerateContentPage: React.FC = () => {
           image_prompt_id: imagePromptId ? Number(imagePromptId) : null,
           use_ai: useAiMode,
           video_source: videoSource,
+          youtube_url: youtubeUrl.trim(),
         })
         setJob(exported)
         if (exported.quality_report) setQuality(exported.quality_report)
@@ -311,6 +313,7 @@ export const GenerateContentPage: React.FC = () => {
         image_prompt_id: imagePromptId ? Number(imagePromptId) : null,
         use_ai: useAiMode,
         video_source: videoSource,
+        youtube_url: youtubeUrl.trim(),
       })
       setJob(exported)
       if (exported.quality_report) setQuality(exported.quality_report)
@@ -331,7 +334,7 @@ export const GenerateContentPage: React.FC = () => {
     setRetrying(true)
     setError('')
     try {
-      const updated = await retryGenerationFormats(job.id, formatsToRetry, useAiMode, videoSource)
+      const updated = await retryGenerationFormats(job.id, formatsToRetry, useAiMode, videoSource, youtubeUrl.trim())
       setJob(updated)
       if (updated.overall_status === 'completed') {
         setNotice('Retry succeeded and all selected documents are complete.')
@@ -636,30 +639,43 @@ export const GenerateContentPage: React.FC = () => {
               </div>
 
               {selectedFormats.includes('video') && (
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Video Source:</span>
-                  {[
-                    { id: 'ppt', label: 'Convert 5-Slide PPT to MP4' },
-                    { id: 'youtube', label: 'Download Related YouTube Video' },
-                  ].map((opt) => (
-                    <label
-                      key={opt.id}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition ${
-                        videoSource === opt.id
-                          ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
-                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
-                      }`}
-                    >
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Video Source:</span>
+                    {[
+                      { id: 'ppt', label: 'Convert 5-Slide PPT to MP4' },
+                      { id: 'youtube', label: 'Download YouTube Video / Channel Match' },
+                    ].map((opt) => (
+                      <label
+                        key={opt.id}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition ${
+                          videoSource === opt.id
+                            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="videoSource"
+                          checked={videoSource === opt.id}
+                          onChange={() => setVideoSource(opt.id as 'ppt' | 'youtube')}
+                          className="text-blue-600"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {videoSource === 'youtube' && (
+                    <div>
                       <input
-                        type="radio"
-                        name="videoSource"
-                        checked={videoSource === opt.id}
-                        onChange={() => setVideoSource(opt.id as 'ppt' | 'youtube')}
-                        className="text-blue-600"
+                        type="url"
+                        value={youtubeUrl}
+                        onChange={(e) => setYoutubeUrl(e.target.value)}
+                        placeholder="Optional: paste a YouTube video URL or channel URL (@handle) — leave blank to auto-search by topic"
+                        className="input-field text-xs"
                       />
-                      <span>{opt.label}</span>
-                    </label>
-                  ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -689,30 +705,43 @@ export const GenerateContentPage: React.FC = () => {
               </div>
 
               {selectedFormats.includes('video') && (
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Video Source:</span>
-                  {[
-                    { id: 'ppt', label: 'Convert 5-Slide PPT to MP4' },
-                    { id: 'youtube', label: 'Download Related YouTube Video' },
-                  ].map((opt) => (
-                    <label
-                      key={opt.id}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition ${
-                        videoSource === opt.id
-                          ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
-                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
-                      }`}
-                    >
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Video Source:</span>
+                    {[
+                      { id: 'ppt', label: 'Convert 5-Slide PPT to MP4' },
+                      { id: 'youtube', label: 'Download YouTube Video / Channel Match' },
+                    ].map((opt) => (
+                      <label
+                        key={opt.id}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition ${
+                          videoSource === opt.id
+                            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="videoSource"
+                          checked={videoSource === opt.id}
+                          onChange={() => setVideoSource(opt.id as 'ppt' | 'youtube')}
+                          className="text-blue-600"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {videoSource === 'youtube' && (
+                    <div>
                       <input
-                        type="radio"
-                        name="videoSource"
-                        checked={videoSource === opt.id}
-                        onChange={() => setVideoSource(opt.id as 'ppt' | 'youtube')}
-                        className="text-blue-600"
+                        type="url"
+                        value={youtubeUrl}
+                        onChange={(e) => setYoutubeUrl(e.target.value)}
+                        placeholder="Optional: paste a YouTube video URL or channel URL (@handle) — leave blank to auto-search by topic"
+                        className="input-field text-xs"
                       />
-                      <span>{opt.label}</span>
-                    </label>
-                  ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

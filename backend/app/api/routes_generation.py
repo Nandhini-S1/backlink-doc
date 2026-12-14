@@ -419,6 +419,7 @@ def _execute_export_formats(
     image_prompt_id: Optional[int] = None,
     use_ai: bool = True,
     video_source: str = "ppt",
+    youtube_url: str = "",
 ) -> GenerationJob:
     """Execute image, DOCX, PPTX, and PDF exports independently so one failure never erases others."""
     project = job.project
@@ -708,15 +709,18 @@ def _execute_export_formats(
             job.error_message = f"PDF conversion failed: {exc}"
         db.commit()
 
-    # 4.5 VIDEO (Convert 5-slide PPT to MP4 OR download related YouTube video)
+    # 4.5 VIDEO (Convert 5-slide PPT to MP4 OR download YouTube video / channel match)
     if "video" in formats_to_run:
         try:
             job.video_status = "processing"
-            if video_source == "youtube":
+            clean_yt = (youtube_url or "").strip()
+            if video_source == "youtube" or clean_yt:
+                yt_query = f"{job.primary_keyword} {job.blog_title}".strip()
                 yt_res = download_related_youtube_video(
-                    job.primary_keyword or job.blog_title,
+                    yt_query,
                     folder_set.video_dir,
-                    sanitize_folder_segment(project.name, fallback="Project"),
+                    slug,
+                    youtube_url=clean_yt,
                 )
                 out_vid = Path(yt_res["file_path"])
             else:
@@ -834,6 +838,7 @@ def approve_and_export(
         image_prompt_id=payload.image_prompt_id,
         use_ai=payload.use_ai,
         video_source=payload.video_source,
+        youtube_url=payload.youtube_url,
     )
     sync_job_to_firebase(db, updated)
     return serialize_job(updated)

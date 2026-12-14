@@ -227,12 +227,14 @@ class ApproveAndExportRequest(BaseModel):
     image_prompt_id: Optional[int] = None
     use_ai: bool = True
     video_source: str = "ppt"  # "ppt" | "youtube"
+    youtube_url: str = ""
 
 
 class RetryFormatRequest(BaseModel):
     formats: list[str]
     use_ai: bool = True
     video_source: str = "ppt"
+    youtube_url: str = ""
 
 
 class GeneratedDocumentOut(BaseModel):

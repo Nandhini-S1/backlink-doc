@@ -112,14 +112,16 @@ export const approveAndExport = async (
     image_prompt_id?: number | null
     use_ai?: boolean
     video_source?: 'ppt' | 'youtube'
+    youtube_url?: string
   }
 ) => (await api.post<GenerationJob>(`/generation/${jobId}/export`, payload)).data
 export const retryGenerationFormats = async (
   jobId: number,
   formats: string[],
   use_ai = true,
-  video_source: 'ppt' | 'youtube' = 'ppt'
-) => (await api.post<GenerationJob>(`/generation/${jobId}/retry`, { formats, use_ai, video_source })).data
+  video_source: 'ppt' | 'youtube' = 'ppt',
+  youtube_url = ''
+) => (await api.post<GenerationJob>(`/generation/${jobId}/retry`, { formats, use_ai, video_source, youtube_url })).data
 
 export const listGenerationJobs = async (params?: {
   project_id?: number

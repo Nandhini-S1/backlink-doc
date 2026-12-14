@@ -291,17 +291,43 @@ def generate_video_from_ppt_data(
     return output_path
 
 
+def _is_youtube_channel_url(url: str) -> bool:
+    low = (url or "").strip().lower()
+    if "youtube.com" not in low:
+        return False
+    if "watch?v=" in low or "/shorts/" in low or "youtu.be/" in low:
+        return False
+    return any(seg in low for seg in ("/@", "/channel/", "/c/", "/user/"))
+
+
+def _pick_best_channel_entry(entries: list[dict[str, Any]], topic_query: str) -> Optional[dict[str, Any]]:
+    tokens = [t.lower() for t in (topic_query or "").split() if len(t) >= 3]
+    best_entry: Optional[dict[str, Any]] = None
+    best_score = -1
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        haystack = f"{entry.get('title', '')} {entry.get('description', '')}".lower()
+        score = sum(1 for tok in tokens if tok in haystack)
+        if score > best_score:
+            best_score = score
+            best_entry = entry
+    return best_entry or (entries[0] if entries else None)
+
+
 def download_related_youtube_video(
     topic_query: str,
     output_dir: Path,
     file_stem: str,
+    youtube_url: str = "",
 ) -> dict[str, str]:
-    """Search YouTube for a related video and download it as MP4 using yt-dlp + bundled ffmpeg."""
+    """Download a direct YouTube video, pick the best topic match from a YouTube channel, or search YouTube."""
     import yt_dlp
 
     output_dir.mkdir(parents=True, exist_ok=True)
     ffmpeg_path = imageio_ffmpeg.get_ffmpeg_exe()
     out_template = str(output_dir / f"{file_stem}_YouTube.%(ext)s")
+    clean_url = (youtube_url or "").strip()
 
     ydl_opts: dict[str, Any] = {
         "format": "best[ext=mp4][height<=720]/bestvideo[height<=720]+bestaudio/best",
@@ -311,17 +337,37 @@ def download_related_youtube_video(
         "no_warnings": True,
         "ffmpeg_location": ffmpeg_path,
         "merge_output_format": "mp4",
-        "match_filter": yt_dlp.utils.match_filter_func("duration <= 600"),
     }
+    if not clean_url or _is_youtube_channel_url(clean_url):
+        ydl_opts["match_filter"] = yt_dlp.utils.match_filter_func("duration <= 900")
+
+    target_query = f"ytsearch3:{topic_query}"
+    if clean_url:
+        if _is_youtube_channel_url(clean_url):
+            ch_url = clean_url.rstrip("/")
+            if not any(ch_url.lower().endswith(s) for s in ("/videos", "/shorts", "/streams")):
+                ch_url = f"{ch_url}/videos"
+            with yt_dlp.YoutubeDL({"extract_flat": True, "playlistend": 25, "quiet": True, "no_warnings": True}) as flat_ydl:
+                ch_info = flat_ydl.extract_info(ch_url, download=False)
+            ch_entries = (ch_info.get("entries") or []) if isinstance(ch_info, dict) else []
+            best = _pick_best_channel_entry(ch_entries, topic_query)
+            if not best:
+                raise RuntimeError("No videos found on the provided YouTube channel.")
+            vid_id = best.get("id") or ""
+            target_query = best.get("webpage_url") or best.get("url") or (f"https://www.youtube.com/watch?v={vid_id}" if vid_id else "")
+            if not target_query:
+                raise RuntimeError("Could not resolve a downloadable video URL from the channel.")
+        else:
+            target_query = clean_url
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(f"ytsearch3:{topic_query}", download=True)
+        info = ydl.extract_info(target_query, download=True)
         entries = info.get("entries") if isinstance(info, dict) else None
         chosen = entries[0] if entries else info
         if not chosen:
-            raise RuntimeError("No matching YouTube video found for this topic.")
+            raise RuntimeError("No matching YouTube video found.")
 
-        video_url = chosen.get("webpage_url") or ""
+        video_url = chosen.get("webpage_url") or clean_url or ""
         video_title = chosen.get("title") or topic_query
         downloaded = Path(ydl.prepare_filename(chosen)).with_suffix(".mp4")
         if not downloaded.exists():
