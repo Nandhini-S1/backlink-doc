@@ -58,16 +58,20 @@ def build_offline_article_draft(
         seo_title = raw_seo.strip()
 
     paragraphs = [p.strip() for p in re.split(r"\n{2,}", blog_content or "") if len(p.strip()) >= 25]
-    if not paragraphs:
-        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", (blog_content or "").strip()) if s.strip()]
-        mid = max(1, len(sentences) // 2)
-        paragraphs = [" ".join(sentences[:mid]), " ".join(sentences[mid:])]
+    all_sentences = [
+        re.sub(r"\s+", " ", s).strip()
+        for s in re.split(r"(?<=[.!?])\s+", (blog_content or "").strip())
+        if len(s.strip()) >= 20
+    ]
+    if not paragraphs and all_sentences:
+        mid = max(1, len(all_sentences) // 2)
+        paragraphs = [" ".join(all_sentences[:mid]), " ".join(all_sentences[mid:])]
         paragraphs = [p for p in paragraphs if p]
 
     first_para = paragraphs[0] if paragraphs else blog_content
     raw_meta = _first_sentences(first_para, 22)
     if kw.lower() not in raw_meta.lower():
-        raw_meta = f"Learn about {kw}: {raw_meta}"
+        raw_meta = f"Explore {kw}: {raw_meta}"
     if len(raw_meta) > 160:
         meta_description = raw_meta[:157].rsplit(" ", 1)[0].strip(" ,;:") + "..."
     else:
@@ -75,55 +79,70 @@ def build_offline_article_draft(
 
     h1 = topic
 
-    introduction = _first_sentences(first_para, 55) or f"{topic} explores practical insights around {kw}."
+    intro_src = " ".join(all_sentences[:2]) if len(all_sentences) >= 2 else _first_sentences(first_para, 50)
+    introduction = (
+        f"{intro_src} For {audience}, understanding {kw} makes it easier to move forward with clarity and confidence."
+        if intro_src
+        else f"{topic} breaks down practical ways {audience} can approach {kw} with clarity and confidence."
+    ).strip()
 
-    # Build up to 4 clean H2 sections from extracted headings + source paragraphs
+    # Build up to 4 distinct H2 sections without repeating the same source sentences
     clean_headings = [h.strip() for h in headings if h.strip() and h.strip().lower() != topic.lower()]
-    remaining_paras = paragraphs[1:] if len(paragraphs) > 1 else paragraphs
+    remaining_sentences = all_sentences[2:] if len(all_sentences) > 2 else []
 
-    target_sections = min(4, max(2, len(clean_headings), min(4, len(remaining_paras))))
+    target_sections = min(4, max(3, len(clean_headings)))
+    default_angles = [
+        f"Understanding {kw.title()} in Context",
+        f"How {kw.title()} Works in Practice",
+        f"Key Considerations for {audience.title()}",
+        f"Putting {topic} Into Action",
+    ]
+    section_fallbacks = [
+        f"Looking closely at {kw} helps {audience} separate essential facts from guesswork and focus on what actually drives meaningful results.",
+        f"A clear, step-by-step workflow turns {topic} into manageable daily actions that fit naturally into real routines.",
+        f"Paying attention to quality, timing, and consistency prevents common setbacks when applying {kw}.",
+        f"Reviewing progress regularly allows {audience} to refine their approach with {project_name} and keep improving over time.",
+    ]
+
+    chunk_size = max(1, len(remaining_sentences) // target_sections) if remaining_sentences else 0
     sections: list[ArticleSection] = []
     for i in range(target_sections):
-        if i < len(clean_headings):
-            sec_heading = clean_headings[i]
-        elif i == 0:
-            sec_heading = f"Why {kw.title()} Matters"
-        elif i == 1:
-            sec_heading = f"Key Steps for {kw.title()}"
+        sec_heading = clean_headings[i] if i < len(clean_headings) else default_angles[i % len(default_angles)]
+        if chunk_size > 0:
+            start_i = i * chunk_size
+            end_i = (i + 1) * chunk_size if i < target_sections - 1 else len(remaining_sentences)
+            slice_txt = " ".join(remaining_sentences[start_i:end_i]).strip()
+            sec_body = f"{slice_txt} {section_fallbacks[i % len(section_fallbacks)]}".strip() if slice_txt else section_fallbacks[i % len(section_fallbacks)]
         else:
-            sec_heading = f"Practical Takeaways on {kw.title()}"
-
-        if remaining_paras:
-            para_idx = min(i, len(remaining_paras) - 1)
-            sec_body = _first_sentences(remaining_paras[para_idx], 65)
-        else:
-            sec_body = f"Apply these {kw} practices consistently for better long-term results."
+            sec_body = section_fallbacks[i % len(section_fallbacks)]
 
         sections.append(ArticleSection(heading=sec_heading, body=sec_body, subsections=[]))
 
     middle_cta = cta_text.strip() or f"Visit our website and connect with our team to explore how {project_name} can help."
 
-    # Build 5 concise topic-grounded FAQs
+    # Build 5 distinct, non-repetitive FAQs grounded in the topic
     faqs: list[ArticleFAQ] = [
         ArticleFAQ(
-            question=f"What is the main focus of {topic}?",
-            answer=_first_sentences(first_para, 22) or f"It covers key ideas and practical guidance on {kw}.",
-        )
+            question=f"Why is {kw} important for {audience}?",
+            answer=f"Focusing on {kw} gives {audience} a clearer framework for making informed decisions around {topic}.",
+        ),
+        ArticleFAQ(
+            question=f"What is covered under {sections[0].heading}?",
+            answer=_first_sentences(sections[0].body, 24) or f"It highlights the core principles behind {kw}.",
+        ),
+        ArticleFAQ(
+            question=f"How can you apply {sections[1].heading if len(sections) > 1 else kw} effectively?",
+            answer=f"Start with small, consistent steps and evaluate what works best for your goals with {kw}.",
+        ),
+        ArticleFAQ(
+            question=f"What common mistake should {audience} avoid with {kw}?",
+            answer="Avoid rushing into changes without reviewing your core goals and the practical details outlined in the guide.",
+        ),
+        ArticleFAQ(
+            question=f"Where can {audience} get further support on {topic}?",
+            answer=f"Visit {project_name} through the linked website to explore additional resources and next steps.",
+        ),
     ]
-    for sec in sections[:3]:
-        faqs.append(
-            ArticleFAQ(
-                question=f"What should you know about {sec.heading}?",
-                answer=_first_sentences(sec.body, 22),
-            )
-        )
-    while len(faqs) < 5:
-        faqs.append(
-            ArticleFAQ(
-                question=f"Where can {audience} learn more about {kw}?",
-                answer=f"Visit {project_name} and explore the linked source article for full details.",
-            )
-        )
 
     key_focus = ", ".join(s.heading for s in sections[:2]) or topic
     base_closing = _first_sentences(paragraphs[-1], 35) if len(paragraphs) >= 2 else ""
