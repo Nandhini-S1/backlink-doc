@@ -503,87 +503,33 @@ def _execute_export_formats(
             # Automatically fall back to offline image/PPT generation when no AI key is configured
             ai_provider = None
 
-    # 1. IMAGES (Always prefer actual images from the blog URL when available)
+    # 1. IMAGES (Use ONLY real images from the original blog URL; leave empty if none exist)
     if "image" in formats_to_run:
         src_images = _safe_json_loads(src.images_json, []) if src else []
-        if not use_ai or src_images or ai_provider is None:
-            try:
-                job.image_status = "processing"
-                db.commit()
-                db.query(GeneratedImage).filter(GeneratedImage.job_id == job.id).delete()
-                img_results = prepare_offline_images(
-                    folder_set.images_dir,
-                    source_image_urls=src_images,
-                    image_count=image_count,
-                    topic=job.blog_title,
-                    blog_url=job.blog_url,
-                    website_url=job.website_url,
-                    logo_path=logo_path,
-                    primary_color=primary_color,
-                    secondary_color=secondary_color,
-                    accent_color=accent_color,
-                )
-                for res in img_results:
-                    db.add(GeneratedImage(job_id=job.id, **res))
-                job.image_status = "completed"
-            except Exception as exc:
-                job.image_status = "failed"
-                job.error_message = f"Offline image preparation failed: {exc}"
+        try:
+            job.image_status = "processing"
             db.commit()
-            db.refresh(job)
-        elif ai_provider is None:
+            db.query(GeneratedImage).filter(GeneratedImage.job_id == job.id).delete()
+            img_results = prepare_offline_images(
+                folder_set.images_dir,
+                source_image_urls=src_images,
+                image_count=image_count,
+                topic=job.blog_title,
+                blog_url=job.blog_url,
+                website_url=job.website_url,
+                logo_path=logo_path,
+                primary_color=primary_color,
+                secondary_color=secondary_color,
+                accent_color=accent_color,
+            )
+            for res in img_results:
+                db.add(GeneratedImage(job_id=job.id, **res))
+            job.image_status = "completed" if img_results else "skipped"
+        except Exception as exc:
             job.image_status = "failed"
-        else:
-            try:
-                job.image_status = "processing"
-                db.commit()
-                img_tpl = resolve_prompt_template(
-                    db, "image", project_id=project.id, explicit_prompt_id=image_prompt_id
-                )
-                vars_map = build_prompt_variables(
-                    project,
-                    blog_url=job.blog_url,
-                    blog_title=job.blog_title,
-                    primary_keyword=job.primary_keyword,
-                    target_audience=job.target_audience,
-                    approved_article=article_to_plain_summary(article),
-                    image_count=image_count,
-                )
-                rendered_img_prompt = render_prompt_placeholders(img_tpl.content, vars_map)
-                prompts_list = generate_image_prompts(
-                    ai_provider,
-                    rendered_img_prompt,
-                    image_count=image_count,
-                    fallback_topic=job.blog_title,
-                )
-                # Clear prior failed image rows before saving fresh batch
-                db.query(GeneratedImage).filter(GeneratedImage.job_id == job.id).delete()
-                img_results = generate_and_save_images(
-                    ai_provider,
-                    prompts_list,
-                    folder_set.images_dir,
-                    image_format="PNG",
-                    logo_path=logo_path,
-                    website_url=job.website_url,
-                    primary_color=primary_color,
-                )
-                for res in img_results:
-                    db.add(GeneratedImage(job_id=job.id, **res))
-
-                completed_imgs = [r for r in img_results if r["status"] == "completed"]
-                if len(completed_imgs) == len(img_results) and len(completed_imgs) > 0:
-                    job.image_status = "completed"
-                elif len(completed_imgs) > 0:
-                    job.image_status = "completed"
-                    job.error_message = "Some images failed to generate; partial set saved."
-                else:
-                    job.image_status = "failed"
-                    job.error_message = img_results[0]["error_message"] if img_results else "Image generation failed."
-            except Exception as exc:
-                job.image_status = "failed"
-                job.error_message = f"Image generation failed: {exc}"
-            db.commit()
-            db.refresh(job)
+            job.error_message = f"Blog image extraction failed: {exc}"
+        db.commit()
+        db.refresh(job)
 
     valid_image_paths = [
         Path(im.file_path)
