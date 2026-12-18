@@ -75,12 +75,13 @@ async def _fetch_html_safely(url: str, max_redirects: int = 5) -> tuple[str, str
 
 
 def _extract_keywords_from_text(title: str, headings: list[str], body: str, meta_keywords: str) -> list[str]:
-    """Derive relevant keywords from meta tags, title, headings, and body frequency."""
+    """Derive relevant keywords strictly from terms present in the blog content."""
     keywords: list[str] = []
+    content_lower = f"{title} {' '.join(headings)} {body}".lower()
     if meta_keywords:
         for item in meta_keywords.split(","):
             clean = item.strip()
-            if clean and clean.lower() not in {k.lower() for k in keywords}:
+            if clean and clean.lower() in content_lower and clean.lower() not in {k.lower() for k in keywords}:
                 keywords.append(clean)
 
     weighted_text = f"{title} {title} {' '.join(headings)} {body[:4000]}"

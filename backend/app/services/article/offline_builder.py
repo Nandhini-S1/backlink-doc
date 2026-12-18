@@ -151,17 +151,16 @@ def build_offline_article_draft(
         f"Start applying these steps steadily and connect with {project_name} whenever you need deeper guidance."
     ).strip()
 
+    from collections import Counter
+
+    content_words = re.findall(r"[a-zA-Z][a-zA-Z0-9\-]{3,}", f"{topic} {' '.join(clean_headings)} {blog_content}".lower())
+    stop = {"that", "this", "with", "from", "your", "have", "they", "will", "about", "which", "their", "there", "when", "what", "more", "also", "into", "over", "than", "then", "them", "been", "being"}
+    freq_words = [w for w, _ in Counter(w for w in content_words if w not in stop).most_common(12)]
     extra_tag_candidates = [
         kw,
         *[k.strip() for k in secondary_keywords if k.strip()],
-        project_name,
         *[h[:40] for h in clean_headings[:4]],
-        f"{kw} guide",
-        f"{kw} tips",
-        f"{kw} benefits",
-        f"{kw} best practices",
-        f"{kw} overview",
-        f"{project_name} {kw}",
+        *freq_words,
     ]
     tags = list(dict.fromkeys([t.strip() for t in extra_tag_candidates if t and t.strip()]))[:12]
 
@@ -372,12 +371,6 @@ def prepare_offline_images(
                         if pil_img.width >= 80 and pil_img.height >= 60:
                             if pil_img.mode not in ("RGB", "RGBA"):
                                 pil_img = pil_img.convert("RGB")
-                            pil_img = brand_image_with_logo_and_link(
-                                pil_img,
-                                logo_path=logo_path,
-                                website_url=website_url or blog_url,
-                                primary_color=primary_color,
-                            )
                             pil_img.save(file_path, format="PNG")
                             results.append(
                                 {
