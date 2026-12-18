@@ -894,7 +894,7 @@ def _resolve_job_download_path(db: Session, job: Optional[GenerationJob], raw_pa
 
 
 @router.get("/generation/documents/{doc_id}/download")
-def download_generated_document(doc_id: int, db: Session = Depends(get_db)) -> FileResponse:
+def download_generated_document(doc_id: int, inline: bool = False, db: Session = Depends(get_db)) -> FileResponse:
     doc = db.query(GeneratedDocument).filter(GeneratedDocument.id == doc_id).first()
     if not doc or doc.status != "completed" or not doc.file_path:
         raise HTTPException(status_code=404, detail="Generated document is not available for download.")
@@ -904,6 +904,10 @@ def download_generated_document(doc_id: int, db: Session = Depends(get_db)) -> F
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     if not resolved.exists() or not resolved.is_file():
         raise HTTPException(status_code=404, detail="Document file not found on disk.")
+    if inline:
+        import mimetypes
+        mime, _ = mimetypes.guess_type(str(resolved))
+        return FileResponse(path=str(resolved), media_type=mime or "application/octet-stream")
     return FileResponse(
         path=str(resolved),
         filename=doc.file_name,

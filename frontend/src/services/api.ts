@@ -149,6 +149,7 @@ export const openFile = async (path: string) =>
   (await api.post<{ message: string }>('/storage/open-file', { path })).data
 
 export const getDocumentDownloadUrl = (docId: number) => `${API_BASE_URL}/generation/documents/${docId}/download`
+export const getDocumentPreviewUrl = (docId: number) => `${API_BASE_URL}/generation/documents/${docId}/download?inline=true`
 export const getImageDownloadUrl = (imageId: number) => `${API_BASE_URL}/generation/images/${imageId}/download`
 export const getJobDownloadAllUrl = (jobId: number) => `${API_BASE_URL}/generation/jobs/${jobId}/download-all`
 

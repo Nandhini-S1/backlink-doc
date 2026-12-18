@@ -17,6 +17,7 @@ import {
   downloadFileFromUrl,
   extractErrorMessage,
   getDocumentDownloadUrl,
+  getDocumentPreviewUrl,
   getImageDownloadUrl,
   listGenerationJobs,
   openFile,
@@ -333,7 +334,19 @@ export const DocumentsAndHistoryPage: React.FC<Props> = ({ mode }) => {
                             <Download className="w-3 h-3" />
                             <span>Download</span>
                           </button>
-                          <button onClick={() => handleOpenFile(d.file_path)} className="btn-secondary !px-2.5 !py-1 text-xs">
+                          <button
+                            onClick={() => {
+                              const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                              if (isLocal) {
+                                handleOpenFile(d.file_path)
+                              } else if (d.doc_type === 'pdf' || d.doc_type === 'video') {
+                                window.open(getDocumentPreviewUrl(d.id), '_blank', 'noopener,noreferrer')
+                              } else {
+                                downloadFileFromUrl(getDocumentDownloadUrl(d.id), d.file_name).catch((err) => setError(extractErrorMessage(err)))
+                              }
+                            }}
+                            className="btn-secondary !px-2.5 !py-1 text-xs"
+                          >
                             Open
                           </button>
                         </div>

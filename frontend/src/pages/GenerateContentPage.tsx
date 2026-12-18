@@ -27,6 +27,7 @@ import {
   extractErrorMessage,
   generateArticleDraft,
   getDocumentDownloadUrl,
+  getDocumentPreviewUrl,
   getGenerationJob,
   getImageDownloadUrl,
   getJobDownloadAllUrl,
@@ -1194,7 +1195,16 @@ export const GenerateContentPage: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleOpenFile(doc.file_path)}
+                        onClick={() => {
+                          const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                          if (isLocal) {
+                            handleOpenFile(doc.file_path)
+                          } else if (doc.doc_type === 'pdf' || doc.doc_type === 'video') {
+                            window.open(getDocumentPreviewUrl(doc.id), '_blank', 'noopener,noreferrer')
+                          } else {
+                            downloadFileFromUrl(getDocumentDownloadUrl(doc.id), doc.file_name).catch((err) => setError(extractErrorMessage(err)))
+                          }
+                        }}
                         className="btn-secondary !px-3 !py-1.5 text-xs"
                       >
                         Open File
