@@ -938,7 +938,7 @@ def download_all_job_files(job_id: int, db: Session = Depends(get_db)) -> Stream
 
     buf = io.BytesIO()
     added = 0
-    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_STORED) as zf:
         for doc in job.documents:
             if doc.status == "completed" and doc.file_path:
                 try:

@@ -359,11 +359,14 @@ def prepare_offline_images(
         file_path = images_dir / file_name
         try:
             safe_url = validate_external_url(raw_url, resolve_dns=True)
-            with httpx.Client(timeout=12.0, follow_redirects=False, headers=headers) as client:
+            with httpx.Client(timeout=15.0, follow_redirects=False, http2=False, headers=headers) as client:
                 resp = client.get(safe_url)
-                if resp.status_code in {301, 302, 303, 307, 308} and resp.headers.get("location"):
-                    redir = validate_external_url(urljoin(safe_url, resp.headers["location"]), resolve_dns=True)
-                    resp = client.get(redir)
+                for _ in range(3):
+                    if resp.status_code in {301, 302, 303, 307, 308} and resp.headers.get("location"):
+                        safe_url = validate_external_url(urljoin(safe_url, resp.headers["location"]), resolve_dns=True)
+                        resp = client.get(safe_url)
+                    else:
+                        break
                 if resp.status_code == 200 and len(resp.content) <= 10 * 1024 * 1024:
                     with Image.open(BytesIO(resp.content)) as pil_img:
                         if pil_img.width >= 80 and pil_img.height >= 60:

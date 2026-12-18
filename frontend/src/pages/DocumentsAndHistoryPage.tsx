@@ -14,6 +14,7 @@ import {
 import { useApp } from '../context/appContextInstance'
 import {
   deleteGenerationJob,
+  downloadFileFromUrl,
   extractErrorMessage,
   getDocumentDownloadUrl,
   getImageDownloadUrl,
@@ -324,14 +325,14 @@ export const DocumentsAndHistoryPage: React.FC<Props> = ({ mode }) => {
                       </div>
                       {d.status === 'completed' && (
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <a
-                            href={getDocumentDownloadUrl(d.id)}
-                            download={d.file_name}
+                          <button
+                            type="button"
+                            onClick={() => downloadFileFromUrl(getDocumentDownloadUrl(d.id), d.file_name).catch((err) => setError(extractErrorMessage(err)))}
                             className="btn-primary !px-2.5 !py-1 text-xs"
                           >
                             <Download className="w-3 h-3" />
                             <span>Download</span>
-                          </a>
+                          </button>
                           <button onClick={() => handleOpenFile(d.file_path)} className="btn-secondary !px-2.5 !py-1 text-xs">
                             Open
                           </button>
@@ -358,19 +359,19 @@ export const DocumentsAndHistoryPage: React.FC<Props> = ({ mode }) => {
                         <img
                           src={resolveAssetUrl(im.preview_url)}
                           alt={im.alt_text}
-                          className="h-28 w-full object-cover hover:opacity-90 transition"
+                          className="h-28 w-full object-contain bg-white hover:opacity-90 transition"
                         />
                       </a>
                       <div className="p-1.5 flex items-center justify-between text-[11px]">
                         <span className="truncate font-medium">{im.file_name}</span>
-                        <a
-                          href={getImageDownloadUrl(im.id)}
-                          download={im.file_name}
+                        <button
+                          type="button"
+                          onClick={() => downloadFileFromUrl(getImageDownloadUrl(im.id), im.file_name).catch((err) => setError(extractErrorMessage(err)))}
                           className="text-blue-600 hover:underline font-semibold inline-flex items-center gap-0.5 shrink-0"
                         >
                           <Download className="w-3 h-3" />
                           <span>Save</span>
-                        </a>
+                        </button>
                       </div>
                     </div>
                   ) : null

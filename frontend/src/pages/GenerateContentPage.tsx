@@ -1232,14 +1232,14 @@ export const GenerateContentPage: React.FC = () => {
                       <span className="font-medium truncate">{im.file_name}</span>
                       <div className="flex items-center gap-2 shrink-0">
                         {im.status === 'completed' && (
-                          <a
-                            href={getImageDownloadUrl(im.id)}
-                            download={im.file_name}
+                          <button
+                            type="button"
+                            onClick={() => downloadFileFromUrl(getImageDownloadUrl(im.id), im.file_name).catch((err) => setError(extractErrorMessage(err)))}
                             className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-medium"
                           >
                             <Download className="w-3 h-3" />
                             <span>Download</span>
-                          </a>
+                          </button>
                         )}
                         <StatusBadge status={im.status} />
                       </div>
